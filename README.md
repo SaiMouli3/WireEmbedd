@@ -1,16 +1,33 @@
-# WireEmbedd
+<p align="center">
+  <img src="docs/assets/wireembedd-banner.svg" alt="WireEmbedd hardware design studio: 3D geometry, PCB design, and firmware" width="100%" />
+</p>
+
+<h1 align="center">WireEmbedd</h1>
+
+<p align="center"><strong>Turn an idea into a design you can inspect, refine, and export.</strong></p>
+
+<p align="center">
+  <a href="#what-you-can-build">Features</a> ·
+  <a href="#local-setup">Quick start</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#development-checks">Development</a>
+</p>
 
 WireEmbedd is a workspace for developing printable parts and small electronic devices. Describe a design, supply photos or measurements, and work with its geometry, circuit, enclosure, and firmware in one browser interface.
 
-## What you can work on
+## What you can build
 
-- Parametric 3D parts with editable dimensions and downloadable STL or 3MF files.
-- Electronic assemblies with component selection, schematic editing, PCB placement, routing, and manufacturing exports.
-- Enclosures built around board geometry and connector positions.
-- Firmware drafts with compilation and simulated circuit checks.
-- Saved design sessions, replay views, and workshop order workflows.
+| Workflow | Tools and outputs |
+| --- | --- |
+| **Printable parts** | Parametric geometry, editable dimensions, STL and 3MF exports |
+| **Circuit boards** | Component selection, schematic editing, PCB placement, routing, and manufacturing files |
+| **Enclosures** | Cases shaped around board dimensions and connector positions |
+| **Firmware** | Code drafts, compilation checks, and circuit simulation |
+| **Design review** | Saved sessions, replay views, and visual inspection |
 
-Available features depend on configured model services, installed tools, and external integrations. Simulation results do not establish that a physical device works; prototypes need hardware testing.
+Describe → generate → inspect → refine → export. The browser editors let you adjust a design as it develops.
+
+Available features depend on configured model services and installed tools. Simulation results do not establish that a physical device works; prototypes need hardware testing.
 
 ## Repository layout
 
@@ -86,18 +103,15 @@ Settings are documented in `.env.example` and implemented in `server/wireembedd/
 | `FW_DATA_DIR` | Database and generated-file storage location |
 | `FW_DAILY_BUDGET_USD` | Application-level model spending limit |
 | `FW_OPEN_BASE_URL`, `FW_OPEN_API_KEY`, `FW_OPEN_MODEL` | Optional compatible endpoint for selected model roles |
-| `FW_PARTNER_API_URL`, `FW_PARTNER_API_KEY` | Optional external shop connection |
 | `FW_TELEGRAM_TOKEN` | Optional Telegram integration |
-
-The shop settings are separate from AI credentials. Leave them empty unless you have a compatible order service. Example domains in the code are placeholders, not hosted WireEmbedd services. Connecting a shop also requires matching its request formats and return-link conventions.
 
 Additional tools support specific workflows:
 
 - A C++ compiler supports native firmware compilation checks.
-- OrcaSlicer supports slicing and print quotes; configure `FW_ORCA_BIN` and `FW_ORCA_PROFILES` for your installation.
+- OrcaSlicer supports print preparation and slicing; configure `FW_ORCA_BIN` and `FW_ORCA_PROFILES` for your installation.
 - FFmpeg supports media processing.
 
-Project data defaults to `data/` at the repository root. Back up that directory when retaining uploaded files, saved projects, or orders.
+Project data defaults to `data/` at the repository root. Back up that directory when retaining uploaded files and saved projects.
 
 ## Development checks
 
