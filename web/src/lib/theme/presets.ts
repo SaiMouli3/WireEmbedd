@@ -8,7 +8,7 @@ export interface ThemePreset {
 
 export const THEME_PRESETS: readonly ThemePreset[] = [
   { id: 'lime', seed: '#a6c84b', primary: { dark: '#b1d355', light: '#4f6700' } },
-  { id: 'ocean', seed: '#4b90c8', primary: { dark: '#95ccff', light: '#00639a' } },
+  { id: 'ocean', seed: '#0066e8', primary: { dark: '#95ccff', light: '#0066e8' } },
   { id: 'teal', seed: '#3fbfa8', primary: { dark: '#58dbc2', light: '#006b5c' } },
   { id: 'violet', seed: '#9b6bd8', primary: { dark: '#d9b9ff', light: '#7546b0' } },
   { id: 'rose', seed: '#db5c86', primary: { dark: '#ffb1c5', light: '#a6335d' } },

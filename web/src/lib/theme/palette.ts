@@ -69,6 +69,33 @@ export function buildTokens(seedHex: string, mode: ThemeMode): ThemeTokens {
     tokens[token] = hex(TonalPalette.fromHueAndChroma(hue, chroma), tones);
   }
 
+
+  if (seed === '#0066e8' && mode === 'light') {
+    Object.assign(tokens, {
+      '--surface': '#f5f5f7',
+      '--surface-container-lowest': '#ffffff',
+      '--surface-container-low': '#ffffff',
+      '--surface-container': '#f7f8fa',
+      '--surface-high': '#eef0f4',
+      '--surface-container-highest': '#e5e8ee',
+      '--surface-bright': '#ffffff',
+      '--tag-bg': '#edf2fa',
+      '--tag-text': '#43516b',
+      '--outline-variant': '#dce1e9',
+      '--divider': '#e8ebf0',
+      '--outline': '#747e8f',
+      '--on-surface': '#1d2433',
+      '--on-surface-var': '#586477',
+      '--primary': '#0066e8',
+      '--on-primary': '#ffffff',
+      '--primary-container': '#e5efff',
+      '--on-primary-container': '#0054c5',
+      '--swatch-inner-ring': 'rgba(0, 0, 0, 0.12)',
+      '--swatch-selected-ring': '#0066e8',
+      '--error': '#b93738',
+    });
+  }
+
   tokens['--swatch-inner-ring'] = SWATCH_INNER_RING[mode];
   tokens['--swatch-selected-ring'] = tokens['--primary'];
   tokens['--scheme'] = mode;

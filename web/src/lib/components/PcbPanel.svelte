@@ -298,6 +298,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="pic"
+      class:studio={view === '3d' && !live}
       class:paper={view === 'schematic' && !live}
       class:zoomed={flat && zoom.k > 1}
       bind:this={picEl}
@@ -530,6 +531,7 @@
     cursor: grab;
     touch-action: none;
   }
+  .pic.studio { background: var(--surface); border: 1px solid var(--divider); }
   .pic.paper {
     background: rgb(245 241 237);
   }

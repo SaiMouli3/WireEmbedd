@@ -37,11 +37,11 @@ export const COLOR_TOKENS: readonly string[] = [
 ];
 
 // Bump when token NAMES change, not values: an old cache is then rebuilt from the seed.
-export const TOKENS_VERSION = 1;
+export const TOKENS_VERSION = 2;
 
-export const DEFAULT_SEED = '#a6c84b';
+export const DEFAULT_SEED = '#0066e8';
 
-export const DEFAULT_MODE: ThemeMode = 'dark';
+export const DEFAULT_MODE: ThemeMode = 'light';
 
 export function normalizeSeed(raw: string): string | null {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw.trim());

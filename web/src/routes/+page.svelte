@@ -3,10 +3,8 @@
   import { onMount } from 'svelte';
   import Header from '$lib/components/Header.svelte';
   import Icon from '$lib/components/Icon.svelte';
-  import Logo from '$lib/components/Logo.svelte';
   import Picker from '$lib/components/Picker.svelte';
   import FeaturedRuns from '$lib/components/FeaturedRuns.svelte';
-  import DevicePattern from '$lib/pattern/DevicePattern.svelte';
   import { api, errorText } from '$lib/api';
   import { stashFirst } from '$lib/pending';
   import { ago, i18n, projectTitle, t } from '$lib/i18n.svelte';
@@ -160,14 +158,13 @@
 <svelte:head><title>WireEmbedd</title></svelte:head>
 
 <div class="page">
-  <DevicePattern />
-  <Header bare />
+  <Header />
   <main class="home">
     <section class="hero" aria-labelledby="home-title">
-      <h1 id="home-title" class="sr-only">{mode === 'device' ? dt('home_title') : t('tagline')}</h1>
-      <div class="brand">
-        <Logo size={36} />
-        <span>WireEmbedd</span>
+      <div class="intro">
+        <span class="eyebrow">{t('home_eyebrow')}</span>
+        <h1 id="home-title">{t('home_headline')}</h1>
+        <p>{t('home_description')}</p>
       </div>
       <div
         class="create"
@@ -353,25 +350,20 @@
   .hero {
     position: relative;
     width: 100%;
-    max-width: 880px;
+    max-width: 840px;
     margin: 0 auto;
-    min-height: 100dvh;
+    min-height: min(820px, calc(100dvh - 70px));
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: var(--space-3);
     /* room for the hint below, on both sides so the prompt stays in the middle */
-    padding: 72px 0;
+    padding: 72px 0 92px;
   }
-  .brand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-3);
-    margin-bottom: var(--space-3);
-    font-size: var(--text-3xl);
-    font-weight: var(--font-weight-semibold);
-  }
+  .intro { text-align: center; margin-bottom: 26px; }
+  .eyebrow { display: block; margin-bottom: 18px; font-size: 11px; letter-spacing: 0.15em; font-weight: 500; color: var(--primary); }
+  h1 { font-size: clamp(32px, 4.5vw, 54px); letter-spacing: -0.055em; line-height: 1.1; font-weight: 500; text-wrap: balance; }
+  .intro p { font-size: 16px; line-height: 1.6; margin: 18px 0 0; color: var(--on-surface-var); text-wrap: balance; }
   .more {
     position: absolute;
     left: 50%;
@@ -392,13 +384,17 @@
     text-decoration: none;
   }
   .create {
-    background: var(--surface-container);
-    border-radius: var(--radius-xl);
+    background: var(--surface-container-low);
+    border: 1px solid var(--outline-variant);
+    box-shadow: 0 8px 36px rgb(23 42 74 / 5%);
+    border-radius: 22px;
     transition: background-color var(--dur-fast) var(--ease-standard);
   }
   .create:focus-within,
   .create.dragging {
-    background: var(--surface-high);
+    background: var(--surface-container-low);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 7%, transparent), 0 8px 36px rgb(23 42 74 / 5%);
   }
   .files {
     display: flex;
@@ -511,6 +507,9 @@
   .modes {
     display: inline-flex;
     gap: 2px;
+    padding: 4px;
+    background: var(--surface-high);
+    border-radius: 11px;
   }
   .modes button {
     font: inherit;
@@ -526,8 +525,9 @@
     color: var(--on-surface);
   }
   .modes button[aria-selected='true'] {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--surface-container-low);
+    color: var(--primary);
+    box-shadow: 0 1px 4px rgb(23 42 74 / 7%);
     font-weight: var(--font-weight-medium);
   }
   .pickers {
@@ -580,7 +580,8 @@
     min-height: 76px;
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-card);
-    background: var(--surface-container);
+    background: var(--surface-container-low);
+    border: 1px solid var(--divider);
     color: var(--on-surface);
     font-weight: var(--font-weight-regular);
     text-decoration: none;
@@ -605,17 +606,9 @@
     line-height: 1.3;
     color: var(--on-surface-var);
   }
-  .start.main {
-    background: var(--primary);
-    color: var(--on-primary);
-  }
-  .start.main:hover {
-    background: color-mix(in srgb, var(--primary) 90%, white);
-  }
-  .start.main :global(.icon),
-  .start.main small {
-    color: var(--on-primary);
-  }
+  .start.main { border-color: color-mix(in srgb, var(--primary) 25%, var(--divider)); }
+  .start.main:hover { background: var(--primary-container); }
+  .start.main :global(.icon) { color: var(--primary); }
 
   /* ---------- examples and recent projects: many small tiles ---------- */
   .block {
@@ -631,11 +624,13 @@
     gap: var(--space-3);
   }
   h2 {
-    font-size: var(--text-lg);
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.035em;
   }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: var(--space-3);
   }
   .tile {
@@ -644,7 +639,9 @@
     overflow: hidden;
     padding: 0;
     width: 100%;
-    border: none;
+    border: 1px solid var(--divider);
+    border-radius: 16px;
+    background: var(--surface-container-low);
     font: inherit;
     text-align: left;
     color: var(--on-surface);
@@ -735,9 +732,12 @@
       padding: 0 var(--space-4) var(--space-7);
       gap: var(--space-7);
     }
-    .hero {
-      padding-top: 64px; /* clear of the buttons in the corner */
-    }
+    .hero { padding: 52px 0 74px; min-height: auto; }
+    .intro { margin-bottom: 16px; }
+    .intro p { font-size: 14px; }
+    .more { bottom: 14px; }
+    textarea, textarea:hover, textarea:focus { font-size: 16px; padding: 18px; }
+    .under { gap: 12px; }
     .starts {
       grid-template-columns: minmax(0, 1fr);
     }

@@ -78,7 +78,7 @@
 <style>
   .ol {
     display: grid;
-    padding: 4px 0;
+    padding: 8px;
   }
   .row {
     display: flex;
@@ -87,6 +87,7 @@
     height: var(--bw-row, 26px);
     padding: 0 var(--bw-pad, 10px) 0 6px;
     border: none;
+    border-radius: 7px;
     background: none;
     color: var(--on-surface);
     font: inherit;
@@ -99,7 +100,7 @@
     background: color-mix(in srgb, var(--on-surface) 7%, transparent);
   }
   .row.sel {
-    background: color-mix(in srgb, var(--primary) 26%, transparent);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
   }
   .l1 {
     padding-left: 6px;
@@ -127,7 +128,7 @@
     text-overflow: ellipsis;
   }
   .strong {
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
   }
   .grp .nm {
     color: var(--on-surface-var);

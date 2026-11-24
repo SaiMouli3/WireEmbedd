@@ -1,44 +1,44 @@
-/* Design tokens: Material-style tonal roles built from one seed colour (see lib/theme), dark first.
+/* Design tokens: Material-style tonal roles built from one seed colour (see lib/theme), light by default.
    The values below are the default seed; a chosen theme overrides them inline on <html>.
    A new colour token goes into `lib/theme/palette.ts` too (with its light tone), plus a bump of `TOKENS_VERSION`. */
 :root {
-  --surface: #13140f;
-  --surface-container-lowest: #0e0f0a;
-  --surface-container-low: #1b1c17;
-  --surface-container: #1f201b;
-  --surface-high: #2a2a25;
-  --surface-container-highest: #353530;
-  --surface-bright: #393a34;
+  --surface: #f5f5f7;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #ffffff;
+  --surface-container: #f7f8fa;
+  --surface-high: #eef0f4;
+  --surface-container-highest: #e5e8ee;
+  --surface-bright: #ffffff;
 
-  --tag-bg: #2f322a;
-  --tag-text: #dfe2d6;
+  --tag-bg: #edf2fa;
+  --tag-text: #43516b;
 
-  --outline-variant: #45483c;
-  --divider: #23241e;
+  --outline-variant: #dce1e9;
+  --divider: #e8ebf0;
 
-  --outline: #909284;
-  --on-surface: #e4e3db;
-  --on-surface-var: #c6c8b8;
+  --outline: #747e8f;
+  --on-surface: #1d2433;
+  --on-surface-var: #586477;
 
-  --primary: #b1d355;
-  --on-primary: #273500;
-  --primary-container: #3a4d00;
-  --on-primary-container: #ccf06e;
+  --primary: #0066e8;
+  --on-primary: #ffffff;
+  --primary-container: #e5efff;
+  --on-primary-container: #0054c5;
 
-  --swatch-inner-ring: rgba(255, 255, 255, 0.22);
-  --swatch-selected-ring: #b1d355;
+  --swatch-inner-ring: rgba(0, 0, 0, 0.12);
+  --swatch-selected-ring: #0066e8;
 
-  --error: #d98b7e;
+  --error: #b93738;
 
   /* what a render without a backdrop sits on */
   --render-bg: var(--surface-container-low);
 
-  /* status colours for checks and sources; "ok" is the theme colour */
-  --ok: var(--primary);
-  --warn: #e6b045;
-  --warn-text: var(--warn);
+  /* Semantic status colours stay distinct from selection and navigation. */
+  --ok: #168346;
+  --warn: #b46c08;
+  --warn-text: #8b5808;
   --info: #7fb7ff;
-  --info-text: #a9cbff;
+  --info-text: #175fae;
 
   /* the schematic's nets: supplies by kind, the lightness of the signal hues */
   --net-gnd: var(--on-surface-var);
@@ -47,8 +47,8 @@
   --net-bat: #6fc3df;
   --net-l: 68%;
 
-  --shadow-pop: 0 8px 30px rgba(0, 0, 0, 0.35);
-  --shadow-modal: 0 12px 40px rgba(0, 0, 0, 0.4);
+  --shadow-pop: 0 8px 32px rgba(25, 42, 70, 0.10);
+  --shadow-modal: 0 20px 70px rgba(25, 42, 70, 0.16);
 
   --radius-card: 12px;
   --radius-btn: 8px;
@@ -94,8 +94,8 @@
   --t-bump: 260ms;
   --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
 
-  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+  --font-sans: 'Avenir Next', Avenir, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -113,7 +113,7 @@
   --text-3xl: 28px;
   --text-4xl: 36px;
 
-  --scheme: dark;
+  --scheme: light;
   color-scheme: var(--scheme);
   line-height: 1.5;
 }
@@ -121,97 +121,97 @@
 @property --surface {
   syntax: '<color>';
   inherits: true;
-  initial-value: #13140f;
+  initial-value: #f5f5f7;
 }
 @property --surface-container-lowest {
   syntax: '<color>';
   inherits: true;
-  initial-value: #0e0f0a;
+  initial-value: #ffffff;
 }
 @property --surface-container-low {
   syntax: '<color>';
   inherits: true;
-  initial-value: #1b1c17;
+  initial-value: #ffffff;
 }
 @property --surface-container {
   syntax: '<color>';
   inherits: true;
-  initial-value: #1f201b;
+  initial-value: #f7f8fa;
 }
 @property --surface-high {
   syntax: '<color>';
   inherits: true;
-  initial-value: #2a2a25;
+  initial-value: #eef0f4;
 }
 @property --surface-container-highest {
   syntax: '<color>';
   inherits: true;
-  initial-value: #353530;
+  initial-value: #e5e8ee;
 }
 @property --surface-bright {
   syntax: '<color>';
   inherits: true;
-  initial-value: #393a34;
+  initial-value: #ffffff;
 }
 @property --divider {
   syntax: '<color>';
   inherits: true;
-  initial-value: #23241e;
+  initial-value: #e8ebf0;
 }
 @property --on-surface {
   syntax: '<color>';
   inherits: true;
-  initial-value: #e4e3db;
+  initial-value: #1d2433;
 }
 @property --on-surface-var {
   syntax: '<color>';
   inherits: true;
-  initial-value: #c6c8b8;
+  initial-value: #586477;
 }
 @property --outline {
   syntax: '<color>';
   inherits: true;
-  initial-value: #909284;
+  initial-value: #747e8f;
 }
 @property --outline-variant {
   syntax: '<color>';
   inherits: true;
-  initial-value: #45483c;
+  initial-value: #dce1e9;
 }
 @property --tag-bg {
   syntax: '<color>';
   inherits: true;
-  initial-value: #2f322a;
+  initial-value: #edf2fa;
 }
 @property --tag-text {
   syntax: '<color>';
   inherits: true;
-  initial-value: #dfe2d6;
+  initial-value: #43516b;
 }
 @property --primary {
   syntax: '<color>';
   inherits: true;
-  initial-value: #b1d355;
+  initial-value: #0066e8;
 }
 @property --on-primary {
   syntax: '<color>';
   inherits: true;
-  initial-value: #273500;
+  initial-value: #ffffff;
 }
 @property --primary-container {
   syntax: '<color>';
   inherits: true;
-  initial-value: #3a4d00;
+  initial-value: #e5efff;
 }
 @property --on-primary-container {
   syntax: '<color>';
   inherits: true;
-  initial-value: #ccf06e;
+  initial-value: #0054c5;
 }
 @property --error {
   syntax: '<color>';
   inherits: true;
-  initial-value: #d98b7e;
+  initial-value: #b93738;
 }
 @property --swatch-inner-ring {
   syntax: '<color>';
@@ -221,35 +221,9 @@
 @property --swatch-selected-ring {
   syntax: '<color>';
   inherits: true;
-  initial-value: #b1d355;
+  initial-value: #0066e8;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --surface: #fbf9f1;
-    --surface-container-lowest: #ffffff;
-    --surface-container-low: #f5f4ec;
-    --surface-container: #f0eee6;
-    --surface-high: #eae8e0;
-    --surface-container-highest: #e4e3db;
-    --surface-bright: #fbf9f1;
-    --tag-bg: #e2e4d4;
-    --tag-text: #45483c;
-    --outline-variant: #c6c8b8;
-    --divider: #e7e5dd;
-    --outline: #76786b;
-    --on-surface: #1b1c17;
-    --on-surface-var: #45483c;
-    --primary: #4f6700;
-    --on-primary: #ffffff;
-    --primary-container: #ccf06e;
-    --on-primary-container: #151f00;
-    --swatch-inner-ring: rgba(0, 0, 0, 0.18);
-    --swatch-selected-ring: #4f6700;
-    --error: #9c584c;
-    --scheme: light;
-  }
-}
 /* status text needs more contrast on light surfaces; a chosen theme sets data-theme */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
@@ -862,3 +836,13 @@ button.chip:disabled {
     background: none;
   }
 }
+
+/* Shared typography and controls for the light engineering workspace. */
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+input, select, textarea { accent-color: var(--primary); }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, h4 { letter-spacing: -0.025em; }
+.btn { font-weight: 500; box-shadow: 0 1px 2px rgb(20 35 60 / 3%); }
+.btn.primary { box-shadow: 0 2px 5px color-mix(in srgb, var(--primary) 16%, transparent); }
+::selection { background: var(--primary-container); color: var(--on-primary-container); }
+:root[data-theme='dark'] { --ok: #6ddca2; --warn: #e6b045; --info-text: #a9cbff; --warn-text: #e6b045; }

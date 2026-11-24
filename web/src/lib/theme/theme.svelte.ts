@@ -39,17 +39,11 @@ function persist(next: StoredTheme): void {
   }
 }
 
-function systemMode(): ThemeMode {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return DEFAULT_MODE;
-  }
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : DEFAULT_MODE;
-}
 
 const initial = readStored();
 
 let seed = $state<string>(initial?.seed ?? DEFAULT_SEED);
-let mode = $state<ThemeMode>(initial?.mode ?? systemMode());
+let mode = $state<ThemeMode>(initial?.mode ?? DEFAULT_MODE);
 
 let previewing = false;
 
@@ -109,7 +103,10 @@ export const theme = {
 
   async init(): Promise<void> {
     const stored = readStored();
-    if (!stored) return;
+    if (!stored) {
+      await apply(DEFAULT_SEED, DEFAULT_MODE);
+      return;
+    }
     const root = document.documentElement;
     const painted = root.dataset.theme === stored.mode && stored.v === TOKENS_VERSION;
     if (painted) return;

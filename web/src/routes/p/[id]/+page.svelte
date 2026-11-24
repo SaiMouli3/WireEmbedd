@@ -415,7 +415,7 @@
 
 <div class="bw" class:replay={!!player} class:chatting={!wide && tab === 'chat'} style:--replay-h="{player ? barH : 0}px">
   <header class="top">
-    <a class="logo" href="/" title="WireEmbedd" aria-label="WireEmbedd"><Logo size={20} /></a>
+    <a class="logo" href="/" title="WireEmbedd" aria-label="WireEmbedd"><Logo size={26} /><span class="wordmark">WireEmbedd</span></a>
     {#if wide}{@render projectName()}{/if}
     {#if store?.detail}
       <nav class="wtabs" role="tablist" aria-label={t('studio')}>

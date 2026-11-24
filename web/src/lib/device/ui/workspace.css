@@ -4,16 +4,16 @@
 /* the workspace's own density: small type, tight rows, thin seams between areas (a tool, not a page) */
 .bw {
   /* one set of measures for every area, panel and row, so edges line up */
-  --bw-row: 26px;
-  --bw-head-h: 34px;
-  --bw-pad: 10px;
+  --bw-row: 32px;
+  --bw-head-h: 44px;
+  --bw-pad: 16px;
   --bw-gap: 8px;
-  --bw-r: 6px;
-  --bw-seam: var(--surface-container-lowest);
+  --bw-r: 10px;
+  --bw-seam: var(--divider);
   --bw-area: var(--surface-container-low);
-  --bw-head: var(--surface-container);
-  --bw-panel: var(--surface-container);
-  --bw-field: var(--surface);
+  --bw-head: var(--surface-container-low);
+  --bw-panel: var(--surface-container-low);
+  --bw-field: var(--surface-container);
   --bw-field-border: var(--outline-variant);
   --text-base: 13px;
   --text-lg: 14px;
@@ -26,22 +26,22 @@
   --space-6: 18px;
   --space-7: 24px;
   --space-8: 32px;
-  --radius-card: 6px;
-  --radius-btn: 5px;
+  --radius-card: 12px;
+  --radius-btn: 8px;
   --radius-chip: 5px;
-  --radius-field: 5px;
+  --radius-field: 8px;
   --radius-segment: 5px;
   --radius-tag: 4px;
   height: 100dvh;
   display: grid;
-  grid-template-rows: 42px minmax(0, 1fr);
+  grid-template-rows: 60px minmax(0, 1fr);
   background: var(--bw-seam);
   color: var(--on-surface);
   font-size: var(--text-md);
   overflow: hidden;
 }
 .bw.replay {
-  grid-template-rows: 42px minmax(0, 1fr) auto;
+  grid-template-rows: 60px minmax(0, 1fr) auto;
 }
 .bw .btn {
   padding: 5px 12px;
@@ -110,8 +110,8 @@
 .bw .wtabs {
   display: flex;
   align-items: stretch;
-  gap: 1px;
-  height: 100%;
+  gap: 3px;
+  height: 38px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -122,9 +122,9 @@
   align-items: center;
   gap: 7px;
   padding: 0 16px;
-  margin-top: 6px;
+  margin-top: 0;
   border: none;
-  border-radius: var(--bw-r) var(--bw-r) 0 0;
+  border-radius: 8px;
   background: transparent;
   color: var(--on-surface-var);
   font: inherit;
@@ -137,9 +137,9 @@
   background: color-mix(in srgb, var(--on-surface) 6%, transparent);
 }
 .bw .wt[aria-selected='true'] {
-  background: var(--bw-area);
-  color: var(--on-surface);
-  font-weight: var(--font-weight-semibold);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: var(--font-weight-medium);
 }
 .bw .wt.locked {
   opacity: 0.5;
@@ -182,8 +182,8 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: var(--bw-r);
   border: 1px solid var(--bw-field-border);
   background: var(--surface-high);
@@ -235,7 +235,7 @@
 .bw .screen {
   display: grid;
   gap: 4px;
-  padding: 4px;
+  padding: 0;
   min-height: 0;
 }
 /* the seams are tracks of their own, as wide as the screen's padding: with a panel hidden, its seam takes the padding's
@@ -268,7 +268,7 @@
   min-height: 0;
   min-width: 0;
   background: var(--bw-area);
-  border-radius: var(--bw-r);
+  border-radius: 0;
   overflow: hidden;
 }
 .bw .ah {
@@ -282,7 +282,8 @@
   min-width: 0;
 }
 .bw .ah .at {
-  font-weight: var(--font-weight-semibold);
+  font-weight: 500;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 .bw .ab {
@@ -331,7 +332,7 @@
   border-top: 1px solid var(--bw-seam);
 }
 .bw .ab.panels {
-  padding: 6px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -402,3 +403,25 @@
     overflow: visible;
   }
 }
+
+/* Quiet inspector surfaces and consistent sidebar typography. */
+.bw .chat, .bw .rcol, .bw .props { font-family: var(--font-sans); font-weight: 400; line-height: 1.55; }
+.bw .chat .ah, .bw .rcol .ah, .bw .props .ah { border-bottom: 1px solid var(--divider); }
+.bw .chat .ah .at, .bw .rcol .ah .at, .bw .props .ah .at { font-size: 11px; font-weight: 500; letter-spacing: 0.09em; text-transform: uppercase; }
+.bw .wtabs { padding: 3px; background: var(--surface-container); border: 1px solid var(--divider); border-radius: 12px; }
+.bw > .top .logo { width: 32px; height: 32px; }
+.bw > .top .pname { font-size: 14px; font-weight: 500; letter-spacing: -0.02em; }
+.bw .ah { border-bottom: 1px solid var(--divider); }
+.bw .ab.canvas { background: var(--surface); }
+.bw .ab.panels { gap: 12px; }
+.bw input:not([type='checkbox'], [type='range'], .pname), .bw select { font-variant-numeric: tabular-nums; border-radius: 7px; }
+.bw .chatbody .feed { padding: 18px 14px; gap: 16px; }
+.bw .chatbody .composer { padding: 12px; border-top: 1px solid var(--divider); }
+.bw .chatbody .composer .box { border: 1px solid var(--outline-variant); background: var(--surface-container); border-radius: 14px; }
+.bw .chatbody .composer .box:focus-within { border: 1px solid var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent); }
+@media (max-width: 1100px) and (min-width: 980px) { .bw .wt { padding: 0 10px; } .bw > .top .pname { width: 125px; } }
+@media (max-width: 979px) { .bw .wtabs { height: 38px; flex: 1; } .bw > .top { gap: 4px; padding: 0 8px; } .bw .wt { border-radius: 7px; } }
+
+.bw > .top a.logo { display: inline-flex; gap: 8px; width: auto; color: var(--on-surface); text-decoration: none; }
+.bw > .top .wordmark { font-size: 17px; font-weight: 600; letter-spacing: -0.045em; }
+@media (max-width: 1439px) { .bw > .top .wordmark { display: none; } }

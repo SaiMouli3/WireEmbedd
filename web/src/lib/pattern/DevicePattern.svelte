@@ -41,6 +41,6 @@
     transition: opacity var(--dur-slow) var(--ease-standard);
   }
   .pattern.on {
-    opacity: 0.17;
+    opacity: 0.045;
   }
 </style>

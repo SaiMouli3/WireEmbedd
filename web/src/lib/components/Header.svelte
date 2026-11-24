@@ -141,7 +141,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-3) var(--space-2);
-    padding: var(--space-3) var(--space-5);
+    padding: 16px 28px;
     width: 100%;
   }
   .brand {
@@ -152,8 +152,9 @@
     text-decoration: none;
     flex-shrink: 0;
     margin-right: var(--space-3);
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-semibold);
+    font-size: 20px;
+    letter-spacing: -0.04em;
+    font-weight: 600;
   }
   .mid {
     flex: 1;

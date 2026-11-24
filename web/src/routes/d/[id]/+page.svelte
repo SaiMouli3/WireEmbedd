@@ -428,7 +428,7 @@
 
 <div class="bw" class:replay={!!player} style:--replay-h="{player ? barH : 0}px">
   <header class="top">
-    <a class="logo" href="/" title="WireEmbedd" aria-label="WireEmbedd"><Logo size={20} /></a>
+    <a class="logo" href="/" title="WireEmbedd" aria-label="WireEmbedd"><Logo size={26} /><span class="wordmark">WireEmbedd</span></a>
     {#if store?.detail}
       {#if store.readonly}<strong class="pname">{projectTitle(store.detail.title)}</strong>
       {:else}<input class="pname" value={projectTitle(store.detail.title)} onchange={rename} aria-label={t('name')} />{/if}

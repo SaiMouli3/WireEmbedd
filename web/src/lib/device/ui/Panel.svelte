@@ -39,12 +39,13 @@
 <style>
   .bp {
     background: var(--bw-panel);
-    border-radius: var(--bw-r, 6px);
+    border-radius: var(--bw-r, 10px);
+    border: 1px solid var(--divider);
   }
   header {
     display: flex;
     align-items: center;
-    height: 32px;
+    height: 40px;
     padding-right: var(--bw-pad, 10px);
   }
   .tog {
@@ -60,7 +61,7 @@
     color: var(--on-surface);
     font: inherit;
     font-size: var(--text-md);
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
   }
@@ -80,7 +81,7 @@
     color: var(--on-surface-var);
   }
   .body {
-    padding: 2px var(--bw-pad, 10px) 12px;
+    padding: 4px var(--bw-pad, 16px) 16px;
     display: grid;
     gap: 8px;
   }

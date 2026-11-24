@@ -5,6 +5,9 @@ type Dict = Record<string, string>;
 
 const en: Dict = {
   // brand & home
+  home_eyebrow: 'YOUR HARDWARE WORKSPACE',
+  home_headline: 'Make room for your next idea.',
+  home_description: 'Design a device. Shape a part. Bring every detail together.',
   tagline: 'The spare part nobody stocks, designed from a photo or a sentence',
   tagline_sub: 'Checked before it prints, printed by the WireEmbedd farm in Kazakhstan. Or describe your own idea below.',
   prompt_placeholder: 'What do you need? e.g. "a replacement knob for my washing machine, 6 mm D-shaft"',
@@ -714,6 +717,9 @@ const en: Dict = {
 };
 
 const ru: Dict = {
+  home_eyebrow: 'МАСТЕРСКАЯ ВАШИХ ИДЕЙ',
+  home_headline: 'Место для вашей следующей идеи.',
+  home_description: 'Создайте устройство или деталь. Продумайте каждую мелочь.',
   tagline: 'Запчасть, которой нет на складе: модель по фото или по описанию',
   tagline_sub: 'Проверяется до печати, печатает ферма WireEmbedd в Казахстане. Или опишите свою идею ниже.',
   prompt_placeholder: 'Что нужно? Например: «ручка для стиральной машины на вал 6 мм с лыской»',

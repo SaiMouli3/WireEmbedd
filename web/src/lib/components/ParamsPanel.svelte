@@ -168,7 +168,7 @@
   }
   .empty strong {
     font-size: var(--text-xl);
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
     color: var(--on-surface);
   }
   .empty p {
@@ -189,7 +189,7 @@
   .head label {
     font-size: var(--text-md);
     color: var(--on-surface);
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
     /* two lines before it is cut: 'Gap around the board' fits a narrow column */
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -199,6 +199,8 @@
     min-width: 0;
   }
   .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     width: 76px;
     padding: 6px 8px;
     text-align: right;
@@ -209,7 +211,7 @@
   }
   .unit {
     font-size: var(--text-sm);
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
     color: var(--outline);
     width: 24px;
     user-select: none;
@@ -254,7 +256,7 @@
     border: none;
     background: none;
     font-family: inherit;
-    font-weight: var(--font-weight-semibold);
+    font-weight: 500;
     color: var(--primary);
     display: inline-flex;
     gap: 5px;

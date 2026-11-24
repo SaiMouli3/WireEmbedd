@@ -122,7 +122,7 @@
     const grid = new THREE.GridHelper(260, 26, cssColor('--outline', '#909284'), cssColor('--outline-variant', '#45483c'));
     grid.rotation.x = Math.PI / 2;
     (grid.material as THREE.Material).transparent = true;
-    (grid.material as THREE.Material).opacity = 0.5;
+    (grid.material as THREE.Material).opacity = 0.24;
     g.add(grid);
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshBasicMaterial({ color: cssColor('--outline', '#909284'), transparent: true, opacity: 0.06, depthWrite: false }));
     plane.position.z = -0.01;
@@ -1335,12 +1335,20 @@
   }
   .tools {
     position: absolute;
-    left: 8px;
-    bottom: 8px;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 24px);
+    padding: 6px;
     display: flex;
-    gap: 6px;
+    justify-content: center;
+    gap: 4px;
     flex-wrap: wrap;
-    right: 8px;
+    border: 1px solid var(--divider);
+    border-radius: 14px;
+    background: var(--surface-container-low);
+    box-shadow: var(--shadow-pop);
   }
   .sculptbar {
     position: absolute;
