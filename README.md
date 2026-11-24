@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/wireembedd-banner.svg" alt="WireEmbedd hardware design studio: 3D geometry, PCB design, and firmware" width="100%" />
+  <img src="docs/assets/wireembedd-color-banner.png" alt="WireEmbedd — Ideas into hardware: colorful electronics, a printable phone stand, and an exploded enclosure illustration" width="100%" />
 </p>
 
 <h1 align="center">WireEmbedd</h1>
