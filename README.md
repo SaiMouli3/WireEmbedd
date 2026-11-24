@@ -134,12 +134,21 @@ cd ../../server
 .venv/bin/python -m pytest
 ```
 
-Some component fixtures are currently absent, so their associated tests may fail until those fixtures are supplied. Live API tests require credentials and explicit opt-in through `FW_LIVE_TESTS=1`. Other external tools may be required for individual test groups.
+Live API tests require credentials and explicit opt-in through `FW_LIVE_TESTS=1`. Other external tools may be required for individual test groups.
 
 ## Deployment status
 
-The deployment directory contains Compose configuration, but its referenced root `Containerfile` is currently absent. Restore or create a matching container build before using that deployment flow. Local installation is the documented starting point; successful syntax checks alone do not verify a running installation.
+The root `Containerfile` builds the interface and PCB worker and packages them with the Python API. It runs as an unprivileged user on port 8000; persistent files belong in `/app/data`.
+
+Build and run from the project root:
+
+```bash
+docker build -f Containerfile -t wireembedd .
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -e FW_PUBLIC_URL=http://localhost:8000 -v wireembedd-data:/app/data wireembedd
+```
+
+The direct build omits OrcaSlicer unless `ORCA_APPIMAGE_URL` is passed as a build argument. The Compose configuration in `deploy/` supplies that argument and adds an HTTPS proxy; fill in `deploy/.env` using its template before using Compose. Its default slicer download targets Linux x86-64.
 
 ## Licensing
 
-The Python package declares `PolyForm-Noncommercial-1.0.0`. Project renaming does not change the applicable license. The license text and bundled-font notices are currently missing from this checkout and need to be restored for complete licensing documentation. Dependencies and bundled assets retain their respective terms.
+The Python package declares `PolyForm-Noncommercial-1.0.0`. Project renaming does not change the applicable license. Dependencies and bundled assets retain their respective terms.
