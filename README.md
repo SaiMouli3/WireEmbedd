@@ -148,7 +148,3 @@ docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -e FW_PUBLIC_URL=http://l
 ```
 
 The direct build omits OrcaSlicer unless `ORCA_APPIMAGE_URL` is passed as a build argument. The Compose configuration in `deploy/` supplies that argument and adds an HTTPS proxy; fill in `deploy/.env` using its template before using Compose. Its default slicer download targets Linux x86-64.
-
-## Licensing
-
-The Python package declares `PolyForm-Noncommercial-1.0.0`. Project renaming does not change the applicable license. Dependencies and bundled assets retain their respective terms.
