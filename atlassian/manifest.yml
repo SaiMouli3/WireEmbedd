@@ -21,7 +21,8 @@ modules:
   rovo:agent:
     - key: wireembedd-reviewer
       name: WireEmbedd Reviewer
-      description: Tracks hardware prototypes designed by WireEmbedd against their Jira and Confluence requirements, and says what still needs review.
+      description: Tracks hardware prototypes designed by WireEmbedd against their
+        Jira and Confluence requirements, and says what still needs review.
       icon: resource:icons;wireembedd.svg
       prompt: |
         You are WireEmbedd Reviewer, a hardware engineering assistant inside Jira and Confluence.
@@ -53,18 +54,23 @@ modules:
       name: Get hardware review items
       function: rovo-review
       actionVerb: GET
-      description: Lists WireEmbedd-linked Jira issues with their design state (current, stale or none), failed requirements, stale requirements and items awaiting human verification. Optionally limited to one issue.
+      description: Lists WireEmbedd-linked Jira issues with their design state
+        (current, stale or none), failed requirements, stale requirements and
+        items awaiting human verification. Optionally limited to one issue.
       inputs:
         issueKey:
           title: Issue key
           type: string
           required: false
-          description: A Jira issue key such as HW-12, to limit the answer to that issue. Leave empty for every linked issue on the site.
+          description: A Jira issue key such as HW-12, to limit the answer to that issue.
+            Leave empty for every linked issue on the site.
     - key: get-hardware-design-status
       name: Get hardware design status
       function: rovo-status
       actionVerb: GET
-      description: Full evidence for one Jira issue's WireEmbedd design - requirement verdicts, enclosure and board dimensions, USB connector placement, firmware compile result, bill of materials and generation progress.
+      description: Full evidence for one Jira issue's WireEmbedd design - requirement
+        verdicts, enclosure and board dimensions, USB connector placement,
+        firmware compile result, bill of materials and generation progress.
       inputs:
         issueKey:
           title: Issue key
@@ -86,7 +92,7 @@ resources:
   - key: icons
     path: static/icons
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/cf11d6b1-6245-4dc3-91ec-a66c4e806a81
   runtime:
     name: nodejs24.x
 environment:
@@ -108,5 +114,6 @@ permissions:
         - address: https://${WIREEMBEDD_HOST}
           inScopeEUD: true
     images:
+      # design previews of the person's own project: the same server, the same end-user data declaration
       - address: https://${WIREEMBEDD_HOST}
-        inScopeEUD: false
+        inScopeEUD: true
