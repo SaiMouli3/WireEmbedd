@@ -97,6 +97,10 @@ class Settings(BaseSettings):
     partner_api_url: str = ""
     partner_api_key: str = ""
     telegram_token: str = ""
+    # Atlassian (Forge app in atlassian/): the shared secret its functions send as a bearer token; empty turns the
+    # /api/atlassian endpoints off. Every Jira/Confluence site gets one service user on this plan
+    atlassian_secret: str = ""
+    atlassian_tier: str = "pro"
 
     @property
     def geom_dir(self) -> Path:

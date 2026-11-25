@@ -24,6 +24,7 @@ WireEmbedd is a workspace for developing printable parts and small electronic de
 | **Enclosures** | Cases shaped around board dimensions and connector positions |
 | **Firmware** | Code drafts, compilation checks, and circuit simulation |
 | **Design review** | Saved sessions, replay views, and visual inspection |
+| **Jira, Confluence and Rovo** | A Forge app: generate a design from a Jira issue, track its requirements, flag designs a requirement change made outdated, publish reports to Confluence, ask Rovo what needs review ([atlassian/README.md](atlassian/README.md)) |
 
 Describe → generate → inspect → refine → export. The browser editors let you adjust a design as it develops.
 
@@ -40,6 +41,7 @@ Available features depend on configured model services and installed tools. Simu
 | `server/tests/` | Backend tests and fixtures |
 | `deploy/` | Deployment settings and supporting scripts |
 | `infra/` | Optional model infrastructure |
+| `atlassian/` | Forge app for Jira, Confluence and Rovo |
 
 ## Local setup
 
@@ -104,6 +106,7 @@ Settings are documented in `.env.example` and implemented in `server/wireembedd/
 | `FW_DAILY_BUDGET_USD` | Application-level model spending limit |
 | `FW_OPEN_BASE_URL`, `FW_OPEN_API_KEY`, `FW_OPEN_MODEL` | Optional compatible endpoint for selected model roles |
 | `FW_TELEGRAM_TOKEN` | Optional Telegram integration |
+| `FW_ATLASSIAN_SECRET` | Shared secret of the Forge app; enables `/api/atlassian` |
 
 Additional tools support specific workflows:
 

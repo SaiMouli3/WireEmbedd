@@ -37,8 +37,8 @@ def _paths(route) -> list[str]:
     return [route.path] if getattr(route, "path", None) else []
 
 
-def test_registry_names_the_three_feature_routers():
-    assert ROUTERS == ("wireembedd.shop.routes", "wireembedd.pcbapi", "wireembedd.deviceapi", "wireembedd.collect")
+def test_registry_names_the_feature_routers():
+    assert ROUTERS == ("wireembedd.shop.routes", "wireembedd.pcbapi", "wireembedd.deviceapi", "wireembedd.collect", "wireembedd.atlassian")
 
 
 def test_feature_routes_come_before_the_catch_all():

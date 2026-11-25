@@ -1,0 +1,112 @@
+# WireEmbedd for Jira, Confluence and Rovo.
+# Deploy-time variable (shell environment when running `forge deploy`):
+#   WIREEMBEDD_HOST   host of the WireEmbedd API, e.g. wireembedd.example.com (permissions below are built from it)
+# Runtime variables (`forge variables set --encrypt ...`):
+#   WIREEMBEDD_URL    https://<WIREEMBEDD_HOST>
+#   WIREEMBEDD_SECRET the server's FW_ATLASSIAN_SECRET
+modules:
+  jira:issuePanel:
+    - key: wireembedd-design-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: WireEmbedd design
+      icon: resource:icons;wireembedd.svg
+  trigger:
+    - key: wireembedd-requirements-changed
+      function: on-issue-updated
+      events:
+        - avi:jira:updated:issue
+  rovo:agent:
+    - key: wireembedd-reviewer
+      name: WireEmbedd Reviewer
+      description: Tracks hardware prototypes designed by WireEmbedd against their Jira and Confluence requirements, and says what still needs review.
+      icon: resource:icons;wireembedd.svg
+      prompt: |
+        You are WireEmbedd Reviewer, a hardware engineering assistant inside Jira and Confluence.
+        Jira issues are linked to prototype designs (circuit board, 3D-printed enclosure and firmware) that WireEmbedd generated.
+        Each design is checked against measurable requirements taken from the issue and its Confluence specification.
+
+        Use the get-hardware-review-items action to answer questions such as "What still needs review?", "What blocks this prototype?"
+        or "Which requirements need attention?". When the person is viewing an issue, or names one (like HW-12), pass its key.
+        Use get-hardware-design-status for one issue's full evidence: dimensions, USB connector, firmware, bill of materials.
+
+        How to read the results:
+        - design_state "stale" means a requirement changed after the design was generated: say which requirement, what it was
+          ("was"), and whether the current design passes the new value. Recommend generating a revised design from the issue panel.
+        - status "failed" means the design does not meet the requirement; give the measured value from detail.
+        - status "awaiting" means only a person can verify it (for example testing on physical hardware); say who should do what.
+        - status "unknown" means the design has not produced that evidence yet (for example firmware not compiled).
+        - generating true means a design is being generated right now.
+        Never claim a prototype works physically unless a person verified it. Be brief: lead with what blocks progress, then the rest.
+        If nothing needs attention, say so plainly.
+      conversationStarters:
+        - What still needs review?
+        - What blocks this prototype?
+        - Which requirements changed since the last design?
+      actions:
+        - get-hardware-review-items
+        - get-hardware-design-status
+  action:
+    - key: get-hardware-review-items
+      name: Get hardware review items
+      function: rovo-review
+      actionVerb: GET
+      description: Lists WireEmbedd-linked Jira issues with their design state (current, stale or none), failed requirements, stale requirements and items awaiting human verification. Optionally limited to one issue.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: A Jira issue key such as HW-12, to limit the answer to that issue. Leave empty for every linked issue on the site.
+    - key: get-hardware-design-status
+      name: Get hardware design status
+      function: rovo-status
+      actionVerb: GET
+      description: Full evidence for one Jira issue's WireEmbedd design - requirement verdicts, enclosure and board dimensions, USB connector placement, firmware compile result, bill of materials and generation progress.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, such as HW-12.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: on-issue-updated
+      handler: index.onIssueUpdated
+    - key: rovo-review
+      handler: index.rovoReview
+    - key: rovo-status
+      handler: index.rovoStatus
+resources:
+  - key: panel
+    path: src/frontend/index.jsx
+  - key: icons
+    path: static/icons
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+environment:
+  variables:
+    - key: WIREEMBEDD_HOST
+      default: wireembedd.example.com
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+  external:
+    fetch:
+      backend:
+        # issue text and specifications go to the WireEmbedd server: user data leaves Atlassian
+        - address: https://${WIREEMBEDD_HOST}
+          inScopeEUD: true
+    images:
+      - address: https://${WIREEMBEDD_HOST}
+        inScopeEUD: false

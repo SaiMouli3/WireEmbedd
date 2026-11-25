@@ -1281,7 +1281,7 @@ async def collection(user=Depends(current_user)):
 # Each module exports `router` (an APIRouter) and reaches this file lazily (`from wireembedd import app as _app`, then
 # _app.current_user and _app.load_project). Mounted here, before the SPA catch-all, so /api/... never falls through
 # to index.html. A module that is missing or fails to import is logged and skipped: the rest of the API still starts.
-ROUTERS = ("wireembedd.shop.routes", "wireembedd.pcbapi", "wireembedd.deviceapi", "wireembedd.collect")
+ROUTERS = ("wireembedd.shop.routes", "wireembedd.pcbapi", "wireembedd.deviceapi", "wireembedd.collect", "wireembedd.atlassian")
 
 
 def include_routers(target: FastAPI, names: tuple[str, ...] = ROUTERS) -> list[str]:

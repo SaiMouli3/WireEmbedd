@@ -1,0 +1,18 @@
+{
+  "name": "wireembedd-forge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WireEmbedd for Jira, Confluence and Rovo: requirement-to-evidence hardware design (Atlassian Forge app)",
+  "scripts": {
+    "lint": "forge lint",
+    "test": "node --test --experimental-test-module-mocks test/*.test.js"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/bridge": "^7.4.0",
+    "@forge/react": "^12.6.0",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  }
+}

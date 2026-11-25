@@ -176,6 +176,8 @@ def scrub(text: str) -> str:
 HANDOVER = {
     "budget": ("Stopped at the spending cap.", "Остановился на лимите расходов."),
     "failed": ("The model service stopped answering, so I stopped here.", "Сервис модели перестал отвечать, поэтому я остановился."),
+    "auth": ("The model service rejected this server's API key, so I stopped here. An administrator needs to set a valid META_API_KEY.",
+             "Сервис модели отклонил API-ключ этого сервера, поэтому я остановился. Администратору нужно задать действующий META_API_KEY."),
     "engine": ("The geometry engine failed, so I stopped here.", "Геометрический движок дал сбой, поэтому я остановился."),
     "time": ("Time is up for this run.", "Время на этот запуск вышло."),
     "turns": ("I ran out of steps before the final review.", "Шаги закончились до финальной проверки."),

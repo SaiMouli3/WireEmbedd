@@ -41,7 +41,10 @@ SERVICE_ERRORS = (APIStatusError, APIConnectionError, APITimeoutError, httpx.HTT
 
 def crash_summary(e: BaseException, error_id: str, language: str | None) -> str:
     """'The model service stopped answering, so I stopped here. Error id: e_…': the id finds the full error in the log."""
-    en, ru = narrate.HANDOVER["failed"] if isinstance(e, SERVICE_ERRORS) else narrate.HANDOVER["engine"] if isinstance(e, GeomError) else CRASHED
+    # a rejected key is not an outage: say so, or an administrator waits for a service that will never come back
+    auth = isinstance(e, APIStatusError) and getattr(e, "status_code", None) in (401, 403)
+    en, ru = (narrate.HANDOVER["auth"] if auth else narrate.HANDOVER["failed"] if isinstance(e, SERVICE_ERRORS)
+              else narrate.HANDOVER["engine"] if isinstance(e, GeomError) else CRASHED)
     return f"{ru} Код ошибки: {error_id}." if narrate._ru(language) else f"{en} Error id: {error_id}."
 
 
