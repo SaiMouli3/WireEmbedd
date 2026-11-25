@@ -49,7 +49,7 @@ import re
 from typing import Any
 
 from . import accessories as acc
-from . import catalog, device_concept
+from . import catalog, device_concept, uwb
 
 log = logging.getLogger(__name__)
 
@@ -1057,6 +1057,8 @@ def _along(node: dict[str, Any], part: dict[str, Any]) -> tuple[float, float]:
     """(length along its edge, depth into the board) of an edge part."""
     k = node["kind"]
     if k == "chip" and part.get("mouth"):
+        if uwb.is_uwb(node, part):  # its antenna keep-out takes this stretch of the edge, not just its body
+            return max(part["mouth"]["w"], uwb.EDGE_LEN), part["mouth"]["d"]
         return part["mouth"]["w"], part["mouth"]["d"]
     w, h = _footprint_size(node, part)
     if k == "usb_c":
@@ -1663,6 +1665,7 @@ def _arrange_at(doc: dict[str, Any], parts: dict[str, dict[str, Any]], size: tup
     blocks: list[tuple[tuple[float, ...], float]] = [(f["rect"], gap) for f in fx]
     blocks += [((x - k, y - k, x + k, y + k), PLACE_GAP_MM) for x, y in _holes(doc, W, H)]
     blocks += [(tuple(z["rect"]), PLACE_GAP_MM) for z in doc.get("zones") or [] if z["kind"] == "keepout" and "top" in z["layers"]]
+    blocks += [(tuple(z["rect"]), PLACE_GAP_MM) for z in uwb.keepouts(doc, parts, W, H)]  # a UWB antenna's band: no part there
     for r in doc.get("routes") or []:  # the person's traces on the top side, and their vias: a free part's copper stays off them
         layer, prev = r["layer"], None
         for q in r["points"]:
@@ -2190,6 +2193,9 @@ def footprint_area(doc: dict[str, Any], parts: dict[str, dict[str, Any]]) -> flo
         box = local_box(n, parts.get(n["id"])) if n["kind"] != "hole" and n["id"] not in in_layout else None
         if box:
             total += (box[2] - box[0]) * (box[3] - box[1])
+        if uwb.is_uwb(n, parts.get(n["id"])):  # the antenna's side bands are board it needs, empty as they stay
+            k = uwb.keepout_local(parts.get(n["id"]))
+            total += (k[2] - k[0] - (uwb.ANTENNA[2] - uwb.ANTENNA[0])) * (k[3] - k[1])
     for lay in layouts:
         rects = [_turned(b_, at[nid]["x"], at[nid]["y"], float(at[nid].get("rot") or 0)) for nid in lay["nodes"]
                  if nid in at and (b_ := local_box(by_id[nid], parts.get(nid)))]
@@ -3024,7 +3030,8 @@ def compile(doc: dict[str, Any], parts: dict[str, dict[str, Any]], size: tuple[f
     import json as _json
 
     zones: list[str] = []
-    for z in doc.get("zones") or []:
+    # a UWB module's antenna band (uwb.keepouts): no trace, via or pour on either layer
+    for z in [*(doc.get("zones") or []), *uwb.keepouts(doc, parts, W, H)]:
         if z["kind"] == "pour":
             # pour after routing: the solver keeps its clearance from every other net's copper and ties its own pads in
             r = z.get("rect")
@@ -3112,6 +3119,20 @@ def dress_board(board: dict[str, Any], doc: dict[str, Any], parts: dict[str, dic
                 else:
                     c.update({"type": n["connector"], "access": "none", "x": r2(x), "y": r2(y), "w": r2(w), "d": con["d"], "h": con["h"], "verify": []})
                     c.pop("note", None)
+            continue
+        if uwb.is_uwb(n, part) and c is not None and pcs.get(nid):
+            # a radio, not a plug: no window in the wall; its antenna's band is a keep-out the case keeps metal out of
+            o = pcs[nid].get("footprint_origin") or pcs[nid]["center"]
+            rot = float(pcs[nid].get("rotation") or 0) % 360
+            r = uwb.body_rect(part, o["x"] - ox, o["y"] - oy, rot)
+            c.update({"type": "rf_module", "access": "none", "x": r2((r[0] + r[2]) / 2), "y": r2((r[1] + r[3]) / 2), "w": r2(r[2] - r[0]),
+                      "d": r2(r[3] - r[1]), "h": uwb.BODY_MM[2], "z0": 0.0, "normal": [0, 0, 1], "verify": [],
+                      "note": f"{uwb.NAME}: its antenna end at the board's rim"})
+            for f in ("edge", "at", "protrude", "plug", "plugR"):
+                c.pop(f, None)
+            ko = board.setdefault("keepouts", [])
+            # the zones are in the compile's frame (mm from the board's centre); board.json's origin is its bottom-left corner
+            ko += [uwb.board_keepout(nid, z["rect"], W, H) for z in uwb.keepouts(doc, parts, W, H) if z["of"] == nid]
             continue
         if n["kind"] == "chip" and part.get("mouth") and n.get("edge") in EDGES and n.get("face") != "none" and c is not None and pcs.get(nid):
             # a plug comes in through the wall: a window as wide as the body, from the board up to its top

@@ -27,7 +27,7 @@ import sqlite3
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel
 
 from . import accessories, catalog, device, device_package, device_store, events, pcb_store, pcbapi
@@ -66,6 +66,15 @@ async def catalog_part(code: str) -> dict[str, Any]:
         return await catalog.info(code)
     except catalog.CatalogError as e:
         raise HTTPException(404, str(e)) from e
+
+
+@router.get("/api/uwb/phone", include_in_schema=False)
+async def uwb_phone() -> HTMLResponse:
+    """The page a phone opens to read a WireEmbedd UWB tag's distance over Web Bluetooth (Chrome on Android; needs https)."""
+    from . import uwb
+
+    return HTMLResponse(uwb.PHONE_PAGE, headers={"Cache-Control": "public, max-age=3600",
+                                                 "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"})
 
 
 @router.get("/api/device/library")

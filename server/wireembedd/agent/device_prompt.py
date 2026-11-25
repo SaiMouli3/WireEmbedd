@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 
 from ..device import MODULES
+from ..uwb import PROMPT as _UWB
 
 _MODULES = "\n".join(f"  - {k}: {m['name']} ({m['mcu']}{', ' + ' + '.join(m['wireless']) if m['wireless'] else ''}), "
                      f"{m['size'][0]:g} x {m['size'][1]:g} mm, pins {' '.join(m['pins'])}"
@@ -160,6 +161,7 @@ Nets: [{{"name": "GND", "pins": ["U1.GND", "U2.GND", "C1.2"]}}, {{"pins": ["U1.D
 V5, VBUS, VBAT, SDA, SCL...); a name starts with a letter (V3V3, never 3V3). V5, VBUS, VSYS, VBAT and VIN are routed 0.4 mm
 wide. A pin belongs to one net; two nets sharing a pin become one.
 
+{_UWB}
 ## Module pins (firmware uses these numbers)
 XIAO ESP32-C3: D0=GPIO2, D1=3, D2=4, D3=5, SDA(D4)=6, SCL(D5)=7, TX(D6)=21, RX(D7)=20, SCK(D8)=8, MISO(D9)=9, MOSI(D10)=10;
 deep-sleep wake only on GPIO0-5 (D0-D3). XIAO ESP32-S3: D0=1, D1=2, D2=3, D3=4, SDA=5, SCL=6, TX=43, RX=44, SCK=7, MISO=8,

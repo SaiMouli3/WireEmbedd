@@ -18,7 +18,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from . import device_store, pcb_store
+from . import device_store, pcb_store, uwb
 from .config import settings
 
 PACKAGE_LIMIT = 32 * 1024 * 1024  # what the shop takes (printit3 routes/builder/wireembedd.rs BUNDLE_MAX_BYTES)
@@ -99,6 +99,8 @@ def _zip(project_id: str, version: int, tmf: bytes, firmware: dict[str, Any], do
         for name, text in firmware["files"].items():
             z.writestr("firmware/" + re.sub(r"[^A-Za-z0-9_.-]", "_", name), text)
         z.writestr("device.json", json.dumps(doc, ensure_ascii=False, indent=1))
+        if uwb.has_uwb(doc):  # the tag's distance on a phone: open it in Chrome on Android (served over https, or /api/uwb/phone)
+            z.writestr("phone/uwb-distance.html", uwb.PHONE_PAGE)
         z.writestr("quote.json", json.dumps(q, ensure_ascii=False, indent=1))
     return buf.getvalue()
 

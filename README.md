@@ -23,6 +23,7 @@ WireEmbedd is a workspace for developing printable parts and small electronic de
 | **Circuit boards** | Component selection, schematic editing, PCB placement, routing, and manufacturing files |
 | **Enclosures** | Cases shaped around board dimensions and connector positions |
 | **Firmware** | Code drafts, compilation checks, and circuit simulation |
+| **UWB distance tags** | Tag and anchor boards with a fab-soldered Qorvo DWM3000, antenna keep-out on the board and in the case, two-way ranging firmware, and a phone page that shows the distance over Bluetooth |
 | **Design review** | Saved sessions, replay views, and visual inspection |
 | **Jira, Confluence and Rovo** | A Forge app: generate a design from a Jira issue, track its requirements, flag designs a requirement change made outdated, publish reports to Confluence, ask Rovo what needs review ([atlassian/README.md](atlassian/README.md)) |
 

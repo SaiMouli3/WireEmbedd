@@ -1333,6 +1333,13 @@ def _sensor_divider(g: _G) -> list[dict[str, Any]]:
     return out
 
 
+def _uwb(g: _G) -> list[dict[str, Any]]:
+    """A DWM3000 UWB module's supply, SPI, IRQ, reset and antenna placement (uwb.rules)."""
+    from . import uwb
+
+    return uwb.rules(g)
+
+
 def _requirements(g: _G) -> list[dict[str, Any]]:
     out = []
     for r in g.doc.get("requirements") or []:
@@ -1502,7 +1509,7 @@ def _led_colour_rule(g: _G) -> list[dict[str, Any]]:
 
 RULES = (_current, _unwired_inputs, _sockets, _led_colour_rule, _short_part, _battery_raw, _transistors, _gpio_overload, _buzzer_unwired, _gpio_short, _i2c_misuse, _strapping, _ws2812,
          _pullup_5v, _led, _supply_range, _accessory_supply, _flyback, _floating, _flyback_orientation, _sensor_divider, _supply_no_source, _load_unpowered, _diode_to_ground,
-         _diode_across_rail, _requirements)
+         _diode_across_rail, _requirements, _uwb)
 
 
 def check(doc: dict[str, Any], parts: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:

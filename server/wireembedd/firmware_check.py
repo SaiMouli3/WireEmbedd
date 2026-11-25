@@ -718,6 +718,9 @@ def _uses(sk: Sketch, facts: Facts) -> None:
     for s in sk.srcs:
         code = s.code
         facts.mentioned |= set(re.findall(r"[A-Za-z_]\w*", code))
+        # the default SPI bus (SPI.begin(), or the DW3000 library's spiBegin(), which calls it) runs on the board's SCK/MISO/MOSI
+        if {"SPI", "spiBegin"} & facts.mentioned:
+            facts.mentioned |= {"SCK", "MISO", "MOSI"}
         for m in call_re.finditer(code):
             name = m.group(1)
             pre = code[max(0, m.start() - 40):m.start()]
