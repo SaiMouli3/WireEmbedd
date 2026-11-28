@@ -228,7 +228,7 @@ async def upload_quota(project_id: str, size: int) -> None:
 async def transcribe(wav: bytes, user: dict[str, Any] | None = None) -> str:
     """The spoken text; raises when the speech could not be transcribed (or `user`, who pays for it, has
     spent today's budget)."""
-    if not settings().meta_api_key:
+    if not settings().llm_key:
         raise RuntimeError("speech recognition is not set up on this server")
     if user:
         await quotas.check_light(user, 0.005)

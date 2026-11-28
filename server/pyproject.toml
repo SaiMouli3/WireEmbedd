@@ -12,6 +12,7 @@ dependencies = [
   "uvicorn[standard]",
   "pydantic-settings",
   "openai",
+  "anthropic",
   "httpx",
   "aiosqlite",
   "numpy",

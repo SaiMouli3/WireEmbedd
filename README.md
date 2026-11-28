@@ -55,6 +55,7 @@ cp .env.example .env
 ```
 
 Set `META_API_KEY` in `.env` to a credential with access to the configured models. Keep this file private.
+Instead of Meta you can use ChatGPT, Claude, Gemini, OpenRouter or Hugging Face: set `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` or `HF_TOKEN` and that provider's default models are used (see `.env.example`). Photo measuring (SAM 3.1) stays Meta-only.
 
 Install the web and geometry dependencies:
 
@@ -102,6 +103,7 @@ Settings are documented in `.env.example` and implemented in `server/wireembedd/
 | Setting | Use |
 | --- | --- |
 | `META_API_KEY` | Credentials for the primary AI service |
+| `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` / `HF_TOKEN` | Another model provider instead of Meta (`FW_LLM_PROVIDER` picks one when several are set) |
 | `FW_PUBLIC_URL` | Address used in share links and return links |
 | `FW_DATA_DIR` | Database and generated-file storage location |
 | `FW_DAILY_BUDGET_USD` | Application-level model spending limit |

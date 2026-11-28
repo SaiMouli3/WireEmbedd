@@ -11,7 +11,21 @@ TOKEN_PRICES: dict[str, tuple[float, float, float]] = {
     "muse-spark-1.1": (1.25, 0.15, 4.25),
     "muse-spark-1.3-contributor": (0.10, 0.002, 0.20),
     "muse-spark-1.2-contributor": (0.10, 0.002, 0.20),
+    # the other providers' defaults (config.PROVIDER_MODELS), list prices of 2026-11-28
+    "gpt-5.6-sol": (4.00, 0.40, 20.00),
+    "gpt-5.4-mini": (0.75, 0.075, 4.50),
+    "claude-opus-5-5": (4.00, 0.20, 20.00),
+    "claude-sonnet-5-5": (2.00, 0.10, 10.00),
+    "claude-haiku-5-5": (0.10, 0.01, 0.50),
+    "gemini-3.8-flash": (0.825, 0.0825, 4.125),
+    "gemini-3.1-pro-preview": (2.00, 0.20, 12.00),
+    "anthropic/claude-opus-5.5": (4.00, 0.20, 20.00),
+    "anthropic/claude-sonnet-5.5": (2.00, 0.10, 10.00),
+    "google/gemini-3.8-flash": (0.825, 0.0825, 4.125),
+    "Qwen/Qwen3.5-397B-A17B": (0.50, 0.30, 3.60),
+    "Qwen/Qwen3.5-35B-A3B": (0.15, 0.05, 1.00),
 }
+OTHER_VOICE_PER_SECOND = 0.006 / 60  # OpenAI transcription, per minute of audio
 WEB_SEARCH_PER_CALL = 2.50 / 1000
 SAM_PER_IMAGE = 2.50 / 1000
 SAM_PER_FRAME = 0.20 / 1000
@@ -31,7 +45,11 @@ def open_prices() -> tuple[float, float, float] | None:
 
 
 def token_cost(model: str, input_tokens: int, cached_tokens: int, output_tokens: int) -> float:
-    row = TOKEN_PRICES.get(model) or (open_prices() if model == settings().open_model else None)
+    s = settings()
+    row = TOKEN_PRICES.get(model) or (open_prices() if model == s.open_model else None)
+    if row is None and s.llm_provider != "meta":
+        # a model of another provider missing above: FW_LLM_PRICE_*_PER_M, so the budgets still hold
+        row = (s.llm_price_in_per_m, s.llm_price_in_per_m / 10, s.llm_price_out_per_m)
     if row is None:
         return 0.0
     p_in, p_cached, p_out = row

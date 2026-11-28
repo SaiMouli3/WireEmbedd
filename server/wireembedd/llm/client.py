@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+import anthropic
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
 from ..config import settings
@@ -46,17 +47,25 @@ OPEN_JSON_RULES = ("\n\nAnswer with one JSON object and nothing else: no code fe
                    "and enum values copied exactly:\n")
 
 
+# the Anthropic SDK (Claude) raises its own classes: they are retried and reported the same way
+STATUS_ERRORS = (APIStatusError, httpx.HTTPStatusError, anthropic.APIStatusError)
+TIMEOUT_ERRORS = (httpx.TimeoutException, APITimeoutError, anthropic.APITimeoutError)
+CONNECTION_ERRORS = (httpx.TransportError, APIConnectionError, anthropic.APIConnectionError)
+
+
+def _status(e: BaseException) -> int:
+    return getattr(e, "status_code", None) or e.response.status_code  # type: ignore[attr-defined]
+
+
 def _retryable(status: int) -> bool:
     return status in (408, 409, 425, 429) or status >= 500
 
 
 def service_outage(e: BaseException) -> bool:
     """The model service is down, stuck or overloaded: waiting can cure this, unlike a refused request."""
-    if isinstance(e, APIStatusError):
-        return _retryable(e.status_code)
-    if isinstance(e, httpx.HTTPStatusError):
-        return _retryable(e.response.status_code)
-    return isinstance(e, (APIConnectionError, httpx.TransportError))  # APITimeoutError is an APIConnectionError
+    if isinstance(e, STATUS_ERRORS):
+        return _retryable(_status(e))
+    return isinstance(e, CONNECTION_ERRORS)  # an APITimeoutError is an APIConnectionError
 
 
 def _retry_after(headers: Any) -> float | None:
@@ -219,11 +228,224 @@ def _last_images(items: list[dict[str, Any]], keep: int) -> list[dict[str, Any]]
             for i, it in enumerate(items)]
 
 
+class Unsupported(RuntimeError):
+    """A model feature the configured provider does not offer (SAM 3.1 is on the Meta Model API only)."""
+
+
+CHAT_PROVIDERS = ("gemini", "openrouter", "huggingface")
+# Chat Completions takes low/medium/high (Gemini adds minimal); deeper Muse levels are its high
+CHAT_EFFORT = {"none": "minimal", "minimal": "minimal", "low": "low", "medium": "medium", "high": "high", "xhigh": "high", "max": "high"}
+
+
+def to_chat(input: list[dict[str, Any]], instructions: str | None = None) -> list[dict[str, Any]]:
+    """A Responses history (store=false, append-only) as Chat Completions messages: function calls become the assistant's
+    tool_calls (with Gemini's thought signature, carried in extra_content, sent back as it came), their outputs tool
+    messages, reasoning items are left out (Chat Completions has no place for them)."""
+    msgs: list[dict[str, Any]] = [{"role": "system", "content": instructions}] if instructions else []
+    for it in input:
+        t = it.get("type") or ("message" if "role" in it else None)
+        if t == "function_call":
+            call = {"id": it["call_id"], "type": "function", "function": {"name": it["name"], "arguments": it.get("arguments") or "{}"}}
+            if it.get("extra_content"):
+                call["extra_content"] = it["extra_content"]
+            last = msgs[-1] if msgs else None
+            if not (last and last["role"] == "assistant" and not it.get("assistant_extra")):
+                last = {"role": "assistant", "content": None}
+                msgs.append(last)
+            last.setdefault("tool_calls", []).append(call)
+            last.update(it.get("assistant_extra") or {})
+        elif t == "function_call_output":
+            out = it.get("output")
+            msgs.append({"role": "tool", "tool_call_id": it["call_id"], "content": out if isinstance(out, str) else json.dumps(out)})
+        elif t == "message":
+            role = "system" if it.get("role") == "developer" else it.get("role", "user")
+            content = it.get("content")
+            if isinstance(content, list):
+                parts = []
+                for c in content:
+                    if c.get("type") in ("input_text", "output_text", "text"):
+                        parts.append({"type": "text", "text": c.get("text", "")})
+                    elif c.get("type") == "input_image":
+                        parts.append({"type": "image_url", "image_url": {"url": c["image_url"]}})
+                # an assistant (and a system) message is text only
+                content = parts if role == "user" else "".join(p.get("text", "") for p in parts)
+            msgs.append({"role": role, "content": content, **(it.get("assistant_extra") or {})})
+    return msgs
+
+
+def chat_tools(tools: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Responses function tools in Chat Completions form; hosted tools (web_search) have no equivalent there."""
+    return [{"type": "function", "function": {k: t[k] for k in ("name", "description", "parameters") if k in t}}
+            for t in tools or [] if t.get("type") == "function"]
+
+
+def from_chat(resp: Any) -> Any:
+    """A Chat Completions answer shaped like a Responses one: output items (message, function_call), output_text,
+    status (incomplete when cut off at the token limit) and usage."""
+    from types import SimpleNamespace
+
+    choice = resp.choices[0]
+    msg = choice.message
+    extra = getattr(msg, "model_extra", None) or {}
+    text = _THINK.sub("", msg.content or "").strip()
+    output: list[dict[str, Any]] = []
+    thought = extra.get("reasoning") or getattr(msg, "reasoning_content", None)
+    if isinstance(thought, str) and thought.strip():
+        # readable reasoning (OpenRouter, open models): shown in the timeline, never sent back
+        output.append({"type": "reasoning", "summary": [{"type": "summary_text", "text": thought.strip()}]})
+    if text:
+        output.append({"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": text, "annotations": []}]})
+    for i, tc in enumerate(msg.tool_calls or []):
+        item = {"type": "function_call", "call_id": tc.id or f"call_{i}_{random.getrandbits(48):x}",
+                "name": tc.function.name, "arguments": tc.function.arguments or "{}"}
+        signature = getattr(tc, "extra_content", None) or (getattr(tc, "model_extra", None) or {}).get("extra_content")
+        if signature:
+            item["extra_content"] = signature
+        output.append(item)
+    # OpenRouter's reasoning_details must come back on the same assistant turn (Claude's thinking with tool calls)
+    keep = {k: extra[k] for k in ("reasoning_details",) if extra.get(k)}
+    first = next((o for o in output if o["type"] != "reasoning"), None)
+    if keep and first:
+        first["assistant_extra"] = keep
+    return SimpleNamespace(output=[Item.of(o) for o in output], output_text=text, usage=resp.usage,
+                           status="incomplete" if choice.finish_reason == "length" else "completed")
+
+
+class Item(dict):
+    """An output item read both ways, like the SDK's: item.type and item["type"] (the agent loop copies it with dict())."""
+
+    def __getattr__(self, k: str) -> Any:
+        try:
+            return self[k]
+        except KeyError:
+            raise AttributeError(k) from None
+
+    @classmethod
+    def of(cls, v: Any) -> Any:
+        if isinstance(v, dict):
+            return cls({k: cls.of(x) for k, x in v.items()})
+        return [cls.of(x) for x in v] if isinstance(v, list) else v
+
+
+# Claude (Anthropic SDK, Messages API). Its own blocks ride along on each output item ("claude_block") and go back
+# exactly as they came: thinking blocks keep their signatures, so the reasoning carries over between tool calls.
+CLAUDE_EFFORT = {"none": "low", "minimal": "low", "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max"}
+CLAUDE_WEB_SEARCH = {"type": "web_search_20250305", "name": "web_search", "max_uses": 3}
+
+
+def _claude_image(url: str) -> dict[str, Any]:
+    if url.startswith("data:"):
+        head, _, data = url.partition(",")
+        return {"type": "image", "source": {"type": "base64", "media_type": head[5:].split(";")[0] or "image/png", "data": data}}
+    return {"type": "image", "source": {"type": "url", "url": url}}
+
+
+def to_claude(input: list[dict[str, Any]], instructions: str | None = None) -> tuple[str, list[dict[str, Any]]]:
+    """A Responses history as Claude's system prompt and messages. Consecutive blocks of one role share a message;
+    tool results open the user turn that follows the assistant's tool_use blocks."""
+    system = [instructions] if instructions else []
+    msgs: list[dict[str, Any]] = []
+
+    def push(role: str, blocks: list[dict[str, Any]]) -> None:
+        if not blocks:
+            return
+        if msgs and msgs[-1]["role"] == role:
+            msgs[-1]["content"].extend(blocks)
+        else:
+            msgs.append({"role": role, "content": list(blocks)})
+
+    for it in input:
+        if it.get("claude_block") is not None:
+            push("assistant", [dict(it["claude_block"])])
+            continue
+        t = it.get("type") or ("message" if "role" in it else None)
+        if t == "function_call":
+            try:
+                args = json.loads(it.get("arguments") or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            push("assistant", [{"type": "tool_use", "id": it["call_id"], "name": it["name"], "input": args if isinstance(args, dict) else {}}])
+        elif t == "function_call_output":
+            out = it.get("output")
+            push("user", [{"type": "tool_result", "tool_use_id": it["call_id"], "content": out if isinstance(out, str) else json.dumps(out)}])
+        elif t == "message":
+            role, content = it.get("role", "user"), it.get("content")
+            items = [{"type": "input_text", "text": content}] if isinstance(content, str) else content or []
+            if role in ("system", "developer"):
+                system.append("".join(c.get("text", "") for c in items))
+                continue
+            blocks = []
+            for c in items:
+                if c.get("type") in ("input_text", "output_text", "text") and (c.get("text") or "").strip():
+                    blocks.append({"type": "text", "text": c["text"]})
+                elif c.get("type") == "input_image":
+                    blocks.append(_claude_image(c["image_url"]))
+            push("assistant" if role == "assistant" else "user", blocks)
+        # reasoning items from another provider have no place in Claude's history
+    return "\n\n".join(p for p in system if p), msgs
+
+
+def claude_tools(tools: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    out = []
+    for t in tools or []:
+        if t.get("type") == "function":
+            out.append({"name": t["name"], "description": t.get("description", ""), "input_schema": t.get("parameters") or {"type": "object"}})
+        elif t.get("type") == "web_search":
+            out.append(dict(CLAUDE_WEB_SEARCH))
+    return out
+
+
+def from_claude(msg: Any) -> Any:
+    """Claude's message shaped like a Responses answer: thinking as reasoning (its summary in the timeline), text as a
+    message (web search citations as url_citation annotations), tool_use as function_call; every item keeps its block."""
+    from types import SimpleNamespace
+
+    output: list[dict[str, Any]] = []
+    texts: list[str] = []
+    for b in msg.content:
+        raw = b.model_dump(mode="json", exclude_none=True) if hasattr(b, "model_dump") else dict(b)
+        t = raw.get("type")
+        if t == "thinking":
+            output.append({"type": "reasoning", "summary": [{"type": "summary_text", "text": raw.get("thinking", "")}], "claude_block": raw})
+        elif t == "text":
+            texts.append(raw.get("text", ""))
+            notes = [{"type": "url_citation", "url": c.get("url", ""), "title": c.get("title", "")}
+                     for c in raw.get("citations") or [] if c.get("url")]
+            output.append({"type": "message", "role": "assistant", "claude_block": raw,
+                           "content": [{"type": "output_text", "text": raw.get("text", ""), "annotations": notes}]})
+        elif t == "tool_use":
+            output.append({"type": "function_call", "call_id": raw["id"], "name": raw["name"],
+                           "arguments": json.dumps(raw.get("input") or {}), "claude_block": raw})
+        else:  # redacted thinking, server tool calls and results: kept for the history only
+            output.append({"type": "claude_block", "claude_block": raw})
+    u = msg.usage
+    read, wrote = getattr(u, "cache_read_input_tokens", 0) or 0, getattr(u, "cache_creation_input_tokens", 0) or 0
+    usage = SimpleNamespace(input_tokens=(u.input_tokens or 0) + read + wrote, output_tokens=u.output_tokens or 0,
+                            input_tokens_details=SimpleNamespace(cached_tokens=read))
+    return SimpleNamespace(output=[Item.of(o) for o in output], output_text="".join(texts), usage=usage,
+                           status="incomplete" if msg.stop_reason == "max_tokens" else "completed")
+
+
+def _wav_seconds(wav: bytes) -> float:
+    import io
+    import wave
+
+    try:
+        with wave.open(io.BytesIO(wav)) as w:
+            return w.getnframes() / float(w.getframerate() or 1)
+    except (wave.Error, EOFError):
+        return len(wav) / 32000  # 16 kHz mono 16-bit
+
+
 class MetaClient:
     def __init__(self) -> None:
         s = settings()
         self.s = s
-        self.oai = AsyncOpenAI(base_url=s.meta_base_url, api_key=s.meta_api_key or "missing", max_retries=0, timeout=META_TIMEOUT)
+        # meta, openai (same Responses API) or gemini (Chat Completions only: respond() translates)
+        self.provider = s.llm_provider
+        self.oai = AsyncOpenAI(base_url=s.llm_base_url, api_key=s.llm_key or "missing", max_retries=0, timeout=META_TIMEOUT)
+        self.claude = (anthropic.AsyncAnthropic(api_key=s.anthropic_api_key, max_retries=0, timeout=float(RESPOND_DEADLINE_S))
+                       if self.provider == "claude" else None)
         # open weights answer one-shot reviews: a cold or stuck endpoint gets a short leash, then Spark takes over
         self.open_timeout = float(getattr(s, "open_timeout_s", 60.0) or 60.0)
         self.open = (
@@ -252,20 +474,20 @@ class MetaClient:
             try:
                 async with _limiter.gate(model):
                     raw = await fn()
-            except (APIStatusError, httpx.HTTPStatusError) as e:
-                status = e.status_code if isinstance(e, APIStatusError) else e.response.status_code
+            except STATUS_ERRORS as e:
+                status = _status(e)
                 if not _retryable(status) or i == attempts - 1:
                     raise
                 wait = _retry_after(e.response.headers if e.response is not None else None)
                 wait = delay if wait is None else wait
                 log.warning("meta api %s on %s, retry in %.1fs", status, model, wait)
-            except (httpx.TimeoutException, APITimeoutError):
+            except TIMEOUT_ERRORS:
                 timeouts += 1
                 if timeouts > TIMEOUT_RETRIES or i == attempts - 1:
                     raise
                 wait = delay
                 log.warning("meta api timeout on %s, retry in %.1fs", model, wait)
-            except (httpx.TransportError, APIConnectionError):
+            except CONNECTION_ERRORS:
                 if i == attempts - 1:
                     raise
                 wait = delay
@@ -297,6 +519,14 @@ class MetaClient:
         OPEN_MAX_IMAGES images per request."""
         meter.check(0.002)
         is_open = model == self.s.open_model and self.open is not None
+        if self.provider == "claude" and not is_open:
+            return await self._claude_respond(meter, model=model, input=input, instructions=instructions, tools=tools,
+                                              text_format=text_format, effort=effort, max_output_tokens=max_output_tokens, purpose=purpose)
+        if self.provider in CHAT_PROVIDERS and not is_open:
+            return await self._chat_respond(meter, model=model, input=input, instructions=instructions, tools=tools,
+                                            text_format=text_format, effort=effort, max_output_tokens=max_output_tokens, purpose=purpose)
+        if effort == "auto":
+            effort = None
         client = self.open if is_open else self.oai
         kwargs: dict[str, Any] = {"model": model, "input": _last_images(input, OPEN_MAX_IMAGES) if is_open else input,
                                   "max_output_tokens": max_output_tokens, "store": False}
@@ -323,11 +553,94 @@ class MetaClient:
             # client's own short leash is for one-shot reviews, not a designer turn that writes a whole program)
             kwargs["timeout"] = httpx.Timeout(connect=10, read=RESPOND_DEADLINE_S - 10, write=60, pool=10)
         async with _deadline(RESPOND_DEADLINE_S, f"{model}/responses"):
-            resp = await self._retry(model, lambda: client.responses.with_raw_response.create(**kwargs))  # type: ignore[union-attr]
+            try:
+                resp = await self._retry(model, lambda: client.responses.with_raw_response.create(**kwargs))  # type: ignore[union-attr]
+            except APIStatusError as e:
+                # OpenAI models each take their own set of reasoning efforts: one they refuse is asked again at medium
+                if self.provider != "openai" or e.status_code != 400 or "reasoning" not in str(e).lower() or "reasoning" not in kwargs:
+                    raise
+                log.info("%s refused reasoning effort %s, using medium", model, kwargs["reasoning"]["effort"])
+                kwargs["reasoning"] = {**kwargs["reasoning"], "effort": "medium"}
+                resp = await self._retry(model, lambda: client.responses.with_raw_response.create(**kwargs))  # type: ignore[union-attr]
         tin, tout, cached = _usage(resp)
         searches = sum(1 for o in (resp.output or []) if getattr(o, "type", "") == "web_search_call")
         usd = pricing.token_cost(model, tin, cached, tout) + searches * pricing.WEB_SEARCH_PER_CALL
         meter.add(model, usd, tin, tout, cached, purpose=purpose)
+        return resp
+
+    async def _chat_respond(self, meter: CostMeter, *, model: str, input: list[dict[str, Any]], instructions: str | None,
+                            tools: list[dict[str, Any]] | None, text_format: dict[str, Any] | None, effort: str | None,
+                            max_output_tokens: int, purpose: str | None) -> Any:
+        """respond() on a Chat Completions provider (Gemini, OpenRouter, Hugging Face): the same history in, a
+        Responses-shaped answer out. A provider or model that refuses the JSON schema or reasoning option is asked again
+        without them, the schema spelled out in the prompt instead (parse_json_object reads the answer either way)."""
+        kwargs: dict[str, Any] = {"model": model, "messages": to_chat(input, instructions), "max_tokens": max_output_tokens}
+        if chat_tools(tools):
+            kwargs["tools"] = chat_tools(tools)
+        if text_format and text_format.get("type") == "json_schema":
+            kwargs["response_format"] = {"type": "json_schema", "json_schema": {"name": text_format.get("name", "result"), "schema": text_format["schema"]}}
+        if effort in CHAT_EFFORT and self.provider == "gemini":
+            kwargs["reasoning_effort"] = CHAT_EFFORT[effort]
+        elif effort in CHAT_EFFORT and self.provider == "openrouter":
+            kwargs["extra_body"] = {"reasoning": {"effort": "low" if CHAT_EFFORT[effort] == "minimal" else CHAT_EFFORT[effort]}}
+        async with _deadline(RESPOND_DEADLINE_S, f"{model}/chat/completions"):
+            try:
+                raw = await self._retry(model, lambda: self.oai.chat.completions.with_raw_response.create(**kwargs))
+            except APIStatusError as e:
+                options = [k for k in ("response_format", "reasoning_effort", "extra_body") if k in kwargs]
+                if e.status_code not in (400, 422) or not options:
+                    raise
+                log.info("%s on %s refused %s (%s), asking without them", self.provider, model, options, e.status_code)
+                for k in options:
+                    kwargs.pop(k)
+                if text_format and text_format.get("type") == "json_schema":
+                    rules = OPEN_JSON_RULES + json.dumps(text_format["schema"], ensure_ascii=False)
+                    msgs = kwargs["messages"]
+                    kwargs["messages"] = ([{**msgs[0], "content": (msgs[0]["content"] or "") + rules}] + msgs[1:]
+                                          if msgs and msgs[0]["role"] == "system" else [{"role": "system", "content": rules.strip()}] + msgs)
+                raw = await self._retry(model, lambda: self.oai.chat.completions.with_raw_response.create(**kwargs))
+        tin, tout, cached = _usage(raw)
+        meter.add(model, pricing.token_cost(model, tin, cached, tout), tin, tout, cached, purpose=purpose)
+        return from_chat(raw)
+
+    async def _claude_respond(self, meter: CostMeter, *, model: str, input: list[dict[str, Any]], instructions: str | None,
+                              tools: list[dict[str, Any]] | None, text_format: dict[str, Any] | None, effort: str | None,
+                              max_output_tokens: int, purpose: str | None) -> Any:
+        """respond() on Claude through the Anthropic SDK: adaptive thinking with readable summaries, the effort and the
+        JSON schema in output_config, automatic prompt caching, streamed (a long answer must not hit the request timeout).
+        A model that refuses the effort or the schema is asked again without it, the schema then in the system prompt."""
+        assert self.claude is not None
+        system, messages = to_claude(input, instructions)
+        kwargs: dict[str, Any] = {"model": model, "max_tokens": max_output_tokens, "messages": messages, "cache_control": {"type": "ephemeral"}}
+        if claude_tools(tools):
+            kwargs["tools"] = claude_tools(tools)
+        config: dict[str, Any] = {}
+        if effort in CLAUDE_EFFORT:
+            kwargs["thinking"] = {"type": "adaptive", "display": "summarized"}
+            config["effort"] = CLAUDE_EFFORT[effort]
+        if text_format and text_format.get("type") == "json_schema":
+            config["format"] = {"type": "json_schema", "schema": text_format["schema"]}
+
+        async def call() -> Any:
+            args = {**kwargs, **({"system": system} if system else {}), **({"output_config": config} if config else {})}
+            async with self.claude.messages.stream(**args) as stream:  # type: ignore[union-attr]
+                return await stream.get_final_message()
+
+        async with _deadline(RESPOND_DEADLINE_S, f"{model}/messages"):
+            try:
+                msg = await self._retry(model, call)
+            except anthropic.BadRequestError as e:
+                if not config:
+                    raise
+                log.info("claude %s refused output_config %s (%s), asking without it", model, list(config), e.message[:200])
+                if "format" in config:
+                    system = (system + OPEN_JSON_RULES + json.dumps(config["format"]["schema"], ensure_ascii=False)).strip()
+                config = {}
+                msg = await self._retry(model, call)
+        resp = from_claude(msg)
+        tin, tout, cached = _usage(resp)
+        searches = sum(1 for o in resp.output if (o.get("claude_block") or {}).get("type") == "server_tool_use")
+        meter.add(model, pricing.token_cost(model, tin, cached, tout) + searches * pricing.WEB_SEARCH_PER_CALL, tin, tout, cached, purpose=purpose)
         return resp
 
     async def json(
@@ -464,6 +777,7 @@ class MetaClient:
     # ---------------------------------------------------------------- SAM
     async def sam(self, meter: CostMeter, image_data_url: str, prompt: str, *, include_confidence: bool = True, purpose: str | None = None) -> str:
         """Returns SAM's raw token text (decode with vision.sam)."""
+        self._need_meta("Photo measuring (SAM 3.1)")
         meter.check(pricing.SAM_PER_IMAGE)
         kwargs = {
             "model": self.s.model_sam,
@@ -479,6 +793,7 @@ class MetaClient:
         return resp.output_text or ""
 
     async def sam_video(self, meter: CostMeter, file_id: str, prompt: str, frames_estimate: int) -> str:
+        self._need_meta("Video measuring (SAM 3.1)")
         cost = max(frames_estimate, pricing.SAM_MIN_FRAMES) * pricing.SAM_PER_FRAME
         meter.check(cost)
         kwargs = {
@@ -494,7 +809,12 @@ class MetaClient:
         meter.add(self.s.model_sam, cost, purpose=_sam_purpose(prompt))
         return resp.output_text or ""
 
+    def _need_meta(self, what: str) -> None:
+        if self.provider != "meta":
+            raise Unsupported(f"{what} needs the Meta Model API: set META_API_KEY (this server runs on {self.provider})")
+
     async def upload(self, data: bytes, filename: str, mime: str) -> str:
+        self._need_meta("Video upload")
         f = await self.oai.files.create(purpose="user_data", file=(filename, data, mime), expires_after={"anchor": "created_at", "seconds": 86400})
         return f.id
 
@@ -502,6 +822,10 @@ class MetaClient:
     async def image(self, meter: CostMeter, prompt: str, *, images: list[str] | None = None, n: int = 1, size: str | None = None,
                     purpose: str | None = None) -> list[bytes]:
         meter.check(pricing.IMAGE_PER_IMAGE * n)
+        if self.provider not in ("meta", "openai", "gemini") or not self.s.model_image:
+            raise Unsupported(f"Image generation needs the Meta Model API, OpenAI or Gemini (this server runs on {self.provider})")
+        if images and self.provider == "gemini":
+            raise Unsupported("Image editing needs the Meta Model API or OpenAI (Gemini's OpenAI-compatible API only generates)")
         if images:
             body: dict[str, Any] = {"model": self.s.model_image, "prompt": prompt, "n": n, "images": [{"image_url": u} for u in images], "output_format": "png"}
             if size:
@@ -509,13 +833,14 @@ class MetaClient:
 
             async def edit() -> dict[str, Any]:
                 async with httpx.AsyncClient(timeout=META_TIMEOUT) as h:
-                    r = await h.post(f"{self.s.meta_base_url}/images/edits", json=body, headers={"Authorization": f"Bearer {self.s.meta_api_key}"})
+                    r = await h.post(f"{self.s.llm_base_url.rstrip('/')}/images/edits", json=body, headers={"Authorization": f"Bearer {self.s.llm_key}"})
                     r.raise_for_status()
                     return r.json()
 
             data = (await self._retry(self.s.model_image, edit))["data"]
         else:
-            kwargs: dict[str, Any] = {"model": self.s.model_image, "prompt": prompt, "n": n, "extra_body": {"output_format": "png"}}
+            kwargs: dict[str, Any] = {"model": self.s.model_image, "prompt": prompt, "n": n}
+            kwargs.update({"response_format": "b64_json"} if self.provider == "gemini" else {"extra_body": {"output_format": "png"}})
             if size:
                 kwargs["size"] = size
             resp = await self._retry(self.s.model_image, lambda: self.oai.images.with_raw_response.generate(**kwargs))
@@ -529,6 +854,8 @@ class MetaClient:
     # ---------------------------------------------------------------- voice
     async def transcribe(self, meter: CostMeter, wav: bytes, *, keywords: list[str] | None = None, languages: list[str] | None = None,
                          purpose: str | None = "voice") -> str:
+        if self.provider != "meta":
+            return await self._transcribe_other(meter, wav, keywords=keywords, languages=languages, purpose=purpose)
         req = {"model": self.s.model_voice, "audioEncoding": "WAV", "mode": "PUSH_TO_TALK"}
         if keywords:
             req["keywords"] = keywords
@@ -549,6 +876,32 @@ class MetaClient:
         seconds = (data.get("audioDurationMs") or 0) / 1000
         meter.add(self.s.model_voice, seconds * pricing.VOICE_PER_SECOND, purpose=purpose)
         return data.get("transcript", "")
+
+
+    async def _transcribe_other(self, meter: CostMeter, wav: bytes, *, keywords: list[str] | None, languages: list[str] | None,
+                                purpose: str | None) -> str:
+        """OpenAI: its transcription endpoint. Gemini and OpenRouter: a model that listens (Chat Completions input_audio).
+        Claude and Hugging Face's router take no audio."""
+        model = self.s.model_voice
+        if self.provider not in ("openai", "gemini", "openrouter") or not model:
+            raise Unsupported(f"Speech recognition needs the Meta Model API, OpenAI, Gemini or OpenRouter (this server runs on {self.provider})")
+        hint = ("Vocabulary: " + ", ".join(keywords)) if keywords else ""
+        if self.provider == "openai":
+            kwargs: dict[str, Any] = {"model": model, "file": ("audio.wav", wav, "audio/wav")}
+            if hint:
+                kwargs["prompt"] = hint
+            if languages:
+                kwargs["language"] = languages[0][:2].lower()
+            resp = await self._retry(model, lambda: self.oai.audio.transcriptions.with_raw_response.create(**kwargs))
+            meter.add(model, _wav_seconds(wav) * pricing.OTHER_VOICE_PER_SECOND, purpose=purpose)
+            return getattr(resp, "text", "") or ""
+        content = [{"type": "text", "text": "Transcribe this recording word for word. Answer with the transcript only, nothing else. " + hint},
+                   {"type": "input_audio", "input_audio": {"data": base64.b64encode(wav).decode(), "format": "wav"}}]
+        raw = await self._retry(model, lambda: self.oai.chat.completions.with_raw_response.create(
+            model=model, messages=[{"role": "user", "content": content}], max_tokens=4000))
+        tin, tout, cached = _usage(raw)
+        meter.add(model, pricing.token_cost(model, tin, cached, tout), tin, tout, cached, purpose=purpose)
+        return (raw.choices[0].message.content or "").strip()
 
 
 _client: MetaClient | None = None

@@ -246,7 +246,7 @@ async def status_of(link: dict[str, Any]) -> dict[str, Any]:
         "review": review,
         "job": prog,
         "reports": link.get("reports") or [],
-        "generation_ready": bool(settings().meta_api_key),
+        "generation_ready": bool(settings().llm_key),
     }
 
 
@@ -307,8 +307,9 @@ async def generate(body: GenerateBody) -> dict[str, Any]:
     from .agent.runner import start_design_job
     from .models import SendMessage
 
-    if not settings().meta_api_key:
-        raise HTTPException(503, "Design generation is not configured: the WireEmbedd server has no META_API_KEY.")
+    if not settings().llm_key:
+        raise HTTPException(503, "Design generation is not configured: the WireEmbedd server has no model API key "
+                                 "(META_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY or HF_TOKEN).")
     db = await _db()
     link = await get_link(body.cloud_id, body.issue_key)
     if not link:

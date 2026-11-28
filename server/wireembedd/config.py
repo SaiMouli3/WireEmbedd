@@ -4,7 +4,7 @@ import shutil
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVER_DIR = Path(__file__).resolve().parent.parent
@@ -23,6 +23,30 @@ def _default_orca() -> str:
     return ""
 
 
+MUSE_DEFAULTS = {"model_designer": "muse-spark-1.3-contributor", "model_designer_hard": "muse-wonder-1.0",
+                 "model_fast": "muse-spark-1.3-contributor", "model_free": "muse-spark-1.3-contributor",
+                 "model_audio": "muse-spark-1.2", "model_image": "muse-image-1.0", "model_voice": "muse-voice-transcribe-1.0"}
+# Each provider's own models wherever FW_MODEL_* is left at the Muse default (checked live against each provider's
+# model list, 2026-11-28). SAM 3.1 (photo measuring, face blur) exists only on the Meta Model API: those need META_API_KEY.
+PROVIDER_MODELS = {
+    "openai": {"model_designer": "gpt-5.6-sol", "model_designer_hard": "gpt-5.6-sol", "model_fast": "gpt-5.4-mini",
+               "model_free": "gpt-5.4-mini", "model_audio": "gpt-5.4-mini", "model_image": "gpt-image-1", "model_voice": "gpt-4o-transcribe"},
+    "claude": {"model_designer": "claude-sonnet-5-5", "model_designer_hard": "claude-opus-5-5", "model_fast": "claude-haiku-5-5",
+               "model_free": "claude-haiku-5-5", "model_audio": "claude-haiku-5-5", "model_image": "", "model_voice": ""},
+    "gemini": {"model_designer": "gemini-3.8-flash", "model_designer_hard": "gemini-3.1-pro-preview", "model_fast": "gemini-3.8-flash",
+               "model_free": "gemini-3.8-flash", "model_audio": "gemini-3.8-flash", "model_image": "imagen-4.0-generate-001",
+               "model_voice": "gemini-3.8-flash"},
+    "openrouter": {"model_designer": "anthropic/claude-sonnet-5.5", "model_designer_hard": "anthropic/claude-opus-5.5",
+                   "model_fast": "google/gemini-3.8-flash", "model_free": "google/gemini-3.8-flash", "model_audio": "google/gemini-3.8-flash",
+                   "model_image": "", "model_voice": "google/gemini-3.8-flash"},
+    "huggingface": {"model_designer": "Qwen/Qwen3.5-397B-A17B", "model_designer_hard": "Qwen/Qwen3.5-397B-A17B",
+                    "model_fast": "Qwen/Qwen3.5-35B-A3B", "model_free": "Qwen/Qwen3.5-35B-A3B", "model_audio": "Qwen/Qwen3.5-35B-A3B",
+                    "model_image": "", "model_voice": ""},
+}
+# Meta first, then the order below, when several keys are set and FW_LLM_PROVIDER names none
+PROVIDER_ORDER = ("openai", "claude", "gemini", "openrouter", "huggingface")
+
+
 class Settings(BaseSettings):
     # The key may live in the repo .env or one level up (kept outside the repo).
     model_config = SettingsConfigDict(
@@ -33,6 +57,23 @@ class Settings(BaseSettings):
 
     meta_api_key: str = Field(default="", validation_alias=AliasChoices("META_API_KEY", "META_KEY", "FW_META_API_KEY"))
     meta_base_url: str = "https://api.meta.ai/v1"
+    # Another provider in place of the Meta Model API: set its key (Meta wins when its key is set too), or pick one with
+    # FW_LLM_PROVIDER=meta|openai|claude|gemini|openrouter|huggingface. Models default per provider (PROVIDER_MODELS);
+    # FW_MODEL_* override. OpenAI speaks the Responses API like Meta; Claude goes through the Anthropic SDK; Gemini,
+    # OpenRouter and Hugging Face through Chat Completions (llm/client.py translates).
+    llm_provider: str = ""
+    openai_api_key: str = Field(default="", validation_alias=AliasChoices("OPENAI_API_KEY", "FW_OPENAI_API_KEY"))
+    openai_base_url: str = "https://api.openai.com/v1"
+    gemini_api_key: str = Field(default="", validation_alias=AliasChoices("GEMINI_API_KEY", "GOOGLE_API_KEY", "FW_GEMINI_API_KEY"))
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    anthropic_api_key: str = Field(default="", validation_alias=AliasChoices("ANTHROPIC_API_KEY", "CLAUDE_API_KEY", "FW_ANTHROPIC_API_KEY"))
+    openrouter_api_key: str = Field(default="", validation_alias=AliasChoices("OPENROUTER_API_KEY", "FW_OPENROUTER_API_KEY"))
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    huggingface_api_key: str = Field(default="", validation_alias=AliasChoices("HF_TOKEN", "HUGGINGFACE_API_KEY", "FW_HUGGINGFACE_API_KEY"))
+    huggingface_base_url: str = "https://router.huggingface.co/v1"
+    # price per million tokens for models missing from llm/pricing.py, so budgets still hold (set your model's real price)
+    llm_price_in_per_m: float = 2.0
+    llm_price_out_per_m: float = 10.0
 
     data_dir: Path = REPO_DIR / "data"
     public_url: str = "http://localhost:5400"
@@ -101,6 +142,31 @@ class Settings(BaseSettings):
     # /api/atlassian endpoints off. Every Jira/Confluence site gets one service user on this plan
     atlassian_secret: str = ""
     atlassian_tier: str = "pro"
+
+    @model_validator(mode="after")
+    def _provider_models(self) -> "Settings":
+        """The provider in use, and its own models wherever FW_MODEL_* left the Muse default."""
+        p = (self.llm_provider or "").strip().lower()
+        if p not in PROVIDER_MODELS and p != "meta":
+            p = "meta" if self.meta_api_key else next((q for q in PROVIDER_ORDER if self._keys()[q]), "meta")
+        self.llm_provider = p
+        for field, name in PROVIDER_MODELS.get(p, {}).items():
+            if getattr(self, field) == MUSE_DEFAULTS[field]:
+                setattr(self, field, name)
+        return self
+
+    def _keys(self) -> dict[str, str]:
+        return {"meta": self.meta_api_key, "openai": self.openai_api_key, "claude": self.anthropic_api_key, "gemini": self.gemini_api_key,
+                "openrouter": self.openrouter_api_key, "huggingface": self.huggingface_api_key}
+
+    @property
+    def llm_key(self) -> str:
+        return self._keys().get(self.llm_provider, "")
+
+    @property
+    def llm_base_url(self) -> str:
+        return {"openai": self.openai_base_url, "gemini": self.gemini_base_url, "openrouter": self.openrouter_base_url,
+                "huggingface": self.huggingface_base_url}.get(self.llm_provider, self.meta_base_url)
 
     @property
     def geom_dir(self) -> Path:

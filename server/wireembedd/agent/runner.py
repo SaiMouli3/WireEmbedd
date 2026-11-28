@@ -22,7 +22,7 @@ from .. import events, quotas
 from ..config import settings
 from ..db import get_db, new_id, now
 from ..geom import GeomError
-from ..llm.client import BudgetExceeded, CostMeter
+from ..llm.client import CONNECTION_ERRORS, STATUS_ERRORS, BudgetExceeded, CostMeter
 from ..models import SendMessage
 from . import narrate
 
@@ -36,13 +36,13 @@ TOO_LONG = "took too long; the latest version is kept"
 DESIGNER_KINDS = ("design", "visual_edit", "breed")
 # a crashed job's summary is read by people (the job card, Telegram): a calm line, never the exception or a path
 CRASHED = ("Something broke on our side, so I stopped here.", "У нас что-то сломалось, поэтому я остановился.")
-SERVICE_ERRORS = (APIStatusError, APIConnectionError, APITimeoutError, httpx.HTTPError)
+SERVICE_ERRORS = (*STATUS_ERRORS, *CONNECTION_ERRORS, APITimeoutError, httpx.HTTPError)
 
 
 def crash_summary(e: BaseException, error_id: str, language: str | None) -> str:
     """'The model service stopped answering, so I stopped here. Error id: e_…': the id finds the full error in the log."""
     # a rejected key is not an outage: say so, or an administrator waits for a service that will never come back
-    auth = isinstance(e, APIStatusError) and getattr(e, "status_code", None) in (401, 403)
+    auth = isinstance(e, STATUS_ERRORS) and getattr(e, "status_code", None) in (401, 403)
     en, ru = (narrate.HANDOVER["auth"] if auth else narrate.HANDOVER["failed"] if isinstance(e, SERVICE_ERRORS)
               else narrate.HANDOVER["engine"] if isinstance(e, GeomError) else CRASHED)
     return f"{ru} Код ошибки: {error_id}." if narrate._ru(language) else f"{en} Error id: {error_id}."
