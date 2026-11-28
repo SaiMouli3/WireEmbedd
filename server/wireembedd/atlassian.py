@@ -449,11 +449,11 @@ async def review_list(body: SiteRef) -> dict[str, Any]:
         items.append({
             "issue_key": st["issue_key"], "title": row["title"], "design_state": rv["state"], "design_version": st.get("design_version"),
             "generating": bool(job.get("running")), "last_job": job.get("status"), "last_job_summary": job.get("summary"),
-            "counts": rv["counts"],
+            "counts": rv["counts"], "preview_url": st.get("preview_url"), "studio_url": st.get("studio_url"),
             "needs_attention": [{"requirement": r["requirement"], "status": r["status"], "stale": r["stale"], "detail": r.get("detail"),
                                  **({"was": r["was"]} if r.get("was") else {})} for r in rv["attention"]],
         })
-    return {"items": items}
+    return {"items": items, "generation_ready": bool(settings().llm_key)}
 
 
 @router.get("/api/atlassian/preview/{project_id}")

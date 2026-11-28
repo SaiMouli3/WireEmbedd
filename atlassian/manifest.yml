@@ -13,6 +13,14 @@ modules:
       render: native
       title: WireEmbedd design
       icon: resource:icons;wireembedd.svg
+  jira:projectPage:
+    - key: wireembedd-hardware-board
+      resource: board
+      resolver:
+        function: resolver
+      render: native
+      title: Hardware designs
+      icon: resource:icons;wireembedd.svg
   trigger:
     - key: wireembedd-requirements-changed
       function: on-issue-updated
@@ -89,6 +97,8 @@ modules:
 resources:
   - key: panel
     path: src/frontend/index.jsx
+  - key: board
+    path: src/frontend/board.jsx
   - key: icons
     path: static/icons
 app:

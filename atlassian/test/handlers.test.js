@@ -3,6 +3,12 @@ import { mock, test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 const calls = [];
+const status = (name, key) => ({ name, statusCategory: { key } });
+const SEARCH = [
+  { key: 'HW-3', fields: { summary: 'Leak alarm', status: status('To Do', 'new') } },
+  { key: 'HW-2', fields: { summary: 'Weather station', status: status('In Progress', 'indeterminate'), assignee: { displayName: 'Dana' } } },
+  { key: 'HW-1', fields: { summary: 'UWB tag', status: status('In Progress', 'indeterminate') } },
+];
 let backendReply = () => ({});
 let issueDescription = null;
 
@@ -12,6 +18,7 @@ const product = (who) => ({
     calls.push({ who, kind: 'jira', path: String(path), method: init.method || 'GET', body: init.body && JSON.parse(init.body) });
     if (String(path).includes('/myself')) return json(200, { displayName: 'Dana Reviewer' });
     if (String(path).endsWith('/comment')) return json(201, { id: '1' });
+    if (String(path).includes('/search/jql')) return json(200, { issues: SEARCH });
     return json(200, { fields: { summary: 'Weather station', description: issueDescription } });
   },
   requestConfluence: async (path, init = {}) => {
@@ -109,4 +116,43 @@ test('Rovo actions take the issue from the input or the context', async () => {
   assert.deepEqual(calls.at(-1).body, { cloud_id: 'c1', issue_keys: ['HW-7'] });
   backendReply = () => [404, { detail: 'this issue is not synced yet' }];
   assert.deepEqual(await rovoStatus({ issueKey: 'HW-2', context: { cloudId: 'c1' } }), { error: 'HW-2 has no WireEmbedd design linked.' });
+});
+
+const onBoard = (call, payload) => handler({ call: { functionKey: call, payload }, context: { cloudId: 'c1', extension: { project: { key: 'HW' } } } }, {});
+const REVIEW = {
+  generation_ready: true,
+  items: [
+    { issue_key: 'HW-2', design_state: 'stale', design_version: 2, counts: { passed: 2, failed: 1, unknown: 0, awaiting: 0 }, generating: false,
+      needs_attention: [{ requirement: 'Maximum width: 55 mm', status: 'failed', stale: true, detail: '62 mm' }], studio_url: 'https://we.test/d/p_2' },
+    { issue_key: 'HW-1', design_state: 'current', design_version: 1, counts: { passed: 3, failed: 0, unknown: 0, awaiting: 1 }, generating: false, needs_attention: [] },
+  ],
+};
+
+test('the project page lays every issue of the project out by design state', async () => {
+  backendReply = () => [200, REVIEW];
+  const res = await onBoard('board');
+  assert.equal(res.ok, true);
+  const search = calls.find((c) => c.kind === 'jira');
+  assert.equal(search.who, 'user');
+  assert.match(decodeURIComponent(search.path), /search\/jql\?jql=project = "HW" ORDER BY updated DESC&fields=summary,status,assignee/);
+  const review = calls.find((c) => c.kind === 'backend');
+  assert.deepEqual(review.body, { cloud_id: 'c1', issue_keys: ['HW-3', 'HW-2', 'HW-1'] });
+  const cols = Object.fromEntries(res.data.columns.map((c) => [c.key, c.cards.map((x) => x.key)]));
+  assert.deepEqual(cols, { none: ['HW-3'], generating: [], attention: ['HW-2'], checks: ['HW-1'], done: [] });
+  const hw2 = res.data.columns[2].cards[0];
+  assert.equal(hw2.jiraStatus, 'In Progress');
+  assert.equal(hw2.assignee, 'Dana');
+  assert.equal(hw2.studioUrl, 'https://we.test/d/p_2');
+  assert.equal(res.data.generationReady, true);
+});
+
+test('a card generates a design for its own project only', async () => {
+  backendReply = (path) => [200, path === 'review' ? REVIEW : { issue_key: 'HW-3', review: { state: 'none', rows: [] } }];
+  const res = await onBoard('boardGenerate', { issueKey: 'hw-3' });
+  assert.equal(res.ok, true);
+  assert.deepEqual(calls.filter((c) => c.kind === 'backend').map((c) => c.path), ['sync', 'generate', 'review']);
+  assert.equal(calls.find((c) => c.path === 'generate').body.issue_key, 'HW-3');
+  const other = await onBoard('boardGenerate', { issueKey: 'OPS-1' });
+  assert.equal(other.ok, false);
+  assert.match(other.error, /not in this project/);
 });

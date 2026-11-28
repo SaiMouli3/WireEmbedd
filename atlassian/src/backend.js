@@ -38,6 +38,15 @@ export async function readIssue(issueKey, who = 'user') {
   return { title: issue.fields?.summary || '', text: adfToText(issue.fields?.description) };
 }
 
+// the project's issues, most recently updated first, as the viewer may see them
+export async function projectIssues(projectKey, max = 50) {
+  const jql = `project = "${projectKey}" ORDER BY updated DESC`;
+  const res = await asUser().requestJira(route`/rest/api/3/search/jql?jql=${jql}&fields=summary,status,assignee&maxResults=${max}`,
+    { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new BackendError(res.status, `Jira could not list the issues of ${projectKey} (${res.status})`);
+  return (await res.json()).issues || [];
+}
+
 export async function comment(issueKey, body) {
   const res = await asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: 'POST',

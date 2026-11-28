@@ -1,5 +1,6 @@
 import ResolverModule from '@forge/resolver';
-import { BackendError, backend, comment, createPage, myName, readIssue, readPage, spaceIdForKey } from './backend.js';
+import { BackendError, backend, comment, createPage, myName, projectIssues, readIssue, readPage, spaceIdForKey } from './backend.js';
+import { buildBoard } from './board.js';
 import { adfComment, cloudIdOf, pageIdFrom } from './text.js';
 
 // ------------------------------------------------------------------ Jira issue panel
@@ -24,8 +25,7 @@ const safe = (fn) => async (req) => {
 };
 
 // The issue as it is now (and the specification as last read) goes to WireEmbedd, which re-parses the requirements.
-async function sync(context, extra = {}) {
-  const issueKey = issueOf(context);
+async function sync(context, extra = {}, issueKey = issueOf(context)) {
   const issue = await readIssue(issueKey, 'user');
   return backend('sync', { cloud_id: context.cloudId, issue_key: issueKey, ...issue, ...extra });
 }
@@ -73,6 +73,30 @@ resolver.define('publishReport', safe(async ({ context, payload }) => {
   await backend('report/published', { cloud_id: context.cloudId, issue_key: issueKey, page_id: page.page_id, url: page.url, design_version: rep.design_version });
   await comment(issueKey, adfComment(`WireEmbedd published the design report for design v${rep.design_version}.`, [], page.url ? { text: rep.title, href: page.url } : null));
   return { ...(await backend('status', { cloud_id: context.cloudId, issue_key: issueKey })), published: page };
+}));
+
+// ------------------------------------------------------------------ Jira project page: the hardware board
+const projectOf = (context) => {
+  const key = context?.extension?.project?.key;
+  if (!key) throw new BackendError(400, 'Open this page from a Jira project.');
+  return key;
+};
+
+async function board(context) {
+  const issues = await projectIssues(projectOf(context));
+  const review = issues.length ? await backend('review', { cloud_id: context.cloudId, issue_keys: issues.map((i) => i.key) }) : { items: [] };
+  return { project: projectOf(context), ...buildBoard(issues, review) };
+}
+
+resolver.define('board', safe(({ context }) => board(context)));
+
+// a card's Generate: the issue is read as it is now (tracking it if it was not yet), then designed
+resolver.define('boardGenerate', safe(async ({ context, payload }) => {
+  const issueKey = String(payload?.issueKey || '').toUpperCase();
+  if (!issueKey.startsWith(`${projectOf(context)}-`)) throw new BackendError(400, 'That issue is not in this project.');
+  await sync(context, {}, issueKey);
+  await backend('generate', { cloud_id: context.cloudId, issue_key: issueKey, note: '' });
+  return board(context);
 }));
 
 export const handler = resolver.getDefinitions();
