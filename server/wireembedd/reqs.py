@@ -19,9 +19,12 @@ NUM = r"(\d+(?:[.,]\d+)?)"
 # "Maximum enclosure width: 65 mm", "max width 65mm", "width ≤ 65 mm", "enclosure width must not exceed 65 mm",
 # "width must be at most 65 mm", "width under 65 mm"
 _MAX_DIM = [
-    re.compile(rf"\bmax(?:imum|\.)?\s+(?:enclosure\s+|case\s+|device\s+|overall\s+)?(width|length|depth|height|thickness)\b[^0-9\n]{{0,20}}{NUM}\s*mm", re.I),
-    re.compile(rf"\b(?:enclosure\s+|case\s+|device\s+|overall\s+)?(width|length|depth|height|thickness)\b\s*(?:≤|<=|<|of\s+at\s+most|at\s+most|must\s+not\s+exceed|must\s+be\s+(?:at\s+most|under|below|less\s+than)|under|below|no\s+more\s+than)\s*{NUM}\s*mm", re.I),
+    re.compile(rf"\bmax(?:imum|\.)?\s+(?:enclosure\s+|case\s+|device\s+|overall\s+)?(?P<a>width|length|depth|height|thickness)\b[^0-9\n]{{0,20}}(?P<n>{NUM})\s*mm", re.I),
+    re.compile(rf"\b(?:enclosure\s+|case\s+|device\s+|overall\s+)?(?P<a>width|length|depth|height|thickness)\b\s*(?:≤|<=|<|of\s+at\s+most|at\s+most|must\s+not\s+exceed|must\s+be\s+(?:at\s+most|under|below|less\s+than)|under|below|no\s+more\s+than)\s*(?P<n>{NUM})\s*mm", re.I),
+    # "must be under 60 mm wide", "no more than 20 mm thick"
+    re.compile(rf"(?:≤|<=|<|at\s+most|under|below|less\s+than|no\s+more\s+than)\s*(?P<n>{NUM})\s*mm\s+(?P<a>wide|long|deep|tall|high|thick)\b", re.I),
 ]
+_ADJ = {"wide": "width", "long": "length", "deep": "length", "tall": "height", "high": "height", "thick": "height"}
 _USB = re.compile(r"\busb(?:[- ]?c)?\b[^.\n]{0,40}\b(?:accessible|reachable|exposed|open|access)\b|\baccess(?:ible)?\b[^.\n]{0,30}\busb", re.I)
 _FIRMWARE = re.compile(r"\bfirmware\b[^.\n]{0,40}\bcompil|\bcompil\w*\b[^.\n]{0,30}\bfirmware\b", re.I)
 _HW_TEST = re.compile(r"\btested\s+on\s+(?:real\s+|physical\s+)?hardware\b|\b(?:physical|hardware)\s+(?:test|verification|validation)\b", re.I)
@@ -50,9 +53,10 @@ def parse(text: str, source: str = "issue") -> list[dict[str, Any]]:
         hit = False
         for rx in _MAX_DIM:
             for m in rx.finditer(line):
-                axis = m.group(1).lower()
+                axis = m.group("a").lower()
+                axis = _ADJ.get(axis, axis)
                 axis = "length" if axis == "depth" else "height" if axis == "thickness" else axis
-                found[f"max_{axis}"] = {"id": f"max_{axis}", "kind": "max_dim", "axis": axis, "limit": _num(m.group(2)),
+                found[f"max_{axis}"] = {"id": f"max_{axis}", "kind": "max_dim", "axis": axis, "limit": _num(m.group("n")),
                                         "text": line[:300], "source": source}
                 hit = True
         for rid, rx in (("usb_access", _USB), ("firmware", _FIRMWARE), ("hw_test", _HW_TEST)):
@@ -188,5 +192,7 @@ if __name__ == "__main__":
     row = second["rows"][0]
     assert second["state"] == "stale" and row["stale"] and row["status"] == "failed" and row["was"] == "Maximum width: 65 mm", row
     assert [r["id"] for r in parse("Acceptance criteria\nRequirement Value\nMaximum enclosure width 65 mm")] == ["max_width"]
+    assert [(r["id"], r["limit"]) for r in parse("The enclosure must be under 60 mm wide.\nMust be under 40 mm long.\nno more than 12 mm thick")] \
+        == [("max_width", 60), ("max_length", 40), ("max_height", 12)]
     assert parse("width ≤ 40 mm")[0]["limit"] == 40 and parse("height must not exceed 25,5 mm")[0]["limit"] == 25.5
     print("reqs ok")
