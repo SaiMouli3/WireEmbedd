@@ -7,10 +7,10 @@
 <p align="center"><strong>Turn an idea into a design you can inspect, refine, and export.</strong></p>
 
 <p align="center">
-  <a href="#what-you-can-build">Features</a> ·
-  <a href="#local-setup">Quick start</a> ·
-  <a href="#configuration">Configuration</a> ·
-  <a href="#development-checks">Development</a>
+  <a href="#what-you-can-build"><img src="https://img.shields.io/badge/Features-172B4D?style=for-the-badge" alt="Features" /></a>&nbsp;
+  <a href="#local-setup"><img src="https://img.shields.io/badge/Quick_Start-0052CC?style=for-the-badge" alt="Quick start" /></a>&nbsp;
+  <a href="#configuration"><img src="https://img.shields.io/badge/Configuration-172B4D?style=for-the-badge" alt="Configuration" /></a>&nbsp;
+  <a href="#development-checks"><img src="https://img.shields.io/badge/Development-172B4D?style=for-the-badge" alt="Development" /></a>
 </p>
 
 WireEmbedd is a workspace for developing printable parts and small electronic devices. Describe a design, supply photos or measurements, and work with its geometry, circuit, enclosure, and firmware in one browser interface.
