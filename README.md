@@ -1,10 +1,11 @@
 <p align="center">
-  <img src="docs/assets/wireembedd-atlassian-banner.png" alt="WireEmbedd — From requirements to real-world design. Exploded hardware prototype with Jira, Confluence, and Rovo integrations, built with Atlassian Forge." width="100%" />
+  <img src="docs/assets/wireembedd-atlassian-banner.jpg" alt="WireEmbedd — From requirements to real-world design. Exploded hardware prototype with Jira, Confluence, and Rovo integrations, built with Atlassian Forge." width="100%" />
 </p>
 
-<h1 align="center">Hardware starts with a requirement.</h1>
+<h1 align="center">WireEmbedd</h1>
 
 <p align="center">
+  <strong>Hardware starts with a requirement.</strong><br />
   Design the circuit. Shape the enclosure. Check the firmware.<br />
   <strong>Keep every revision connected to the team in Jira, Confluence, and Rovo.</strong>
 </p>
@@ -55,13 +56,21 @@ The Atlassian Forge app brings that workspace into your team's process: generate
 
 A design keeps a snapshot of the requirements it was generated for. Changing a dimension limit marks that design **outdated**, preserves the previous requirement, and checks the current design against the new value. The Jira update trigger also posts a comment describing the change.
 
-For example, a design with a **62 mm enclosure** would produce these results:
+Here is a recorded run, Jira issue **HW-4**, *Desk temperature and humidity monitor*. The generated enclosure measured **58 × 60.2 × 21.3 mm**. The team then relaxed the length limit from 60 mm to 65 mm:
 
-| Requirement | Original: maximum width 65 mm | Revised: maximum width 55 mm |
+| Requirement | First check: length under 60 mm | After the edit: length under 65 mm |
 | :--- | :--- | :--- |
-| Enclosure width | **Passed** · 62 mm ≤ 65 mm | **Failed · Stale** · 62 mm > 55 mm |
-| Previous requirement | Current design basis | Preserved as “Was: Maximum width: 65 mm” |
-| Next step | Continue reviewing the design | Generate a revised design |
+| Maximum width: 80 mm | **Passed** · 58 mm ≤ 80 mm | **Passed** |
+| Maximum length | **Failed** · 60.2 mm > 60 mm | **Passed · Stale** · 60.2 mm ≤ 65 mm, “Was: Maximum length: 60 mm” |
+| Maximum height: 30 mm | **Passed** · 21.3 mm ≤ 30 mm | **Passed** |
+| USB connector accessible | **Passed** · MCU on a board edge, reachable through the case wall | **Passed** |
+| Firmware compiles | **Passed** · 0 errors | **Passed** |
+| Tested on physical hardware | **Awaiting verification** | **Awaiting verification** |
+
+<p align="center">
+  <img src="docs/img/jira-evidence.jpg" alt="The WireEmbedd design panel on Jira issue HW-4: the requirements and evidence table, with maximum length 65 mm marked Passed and Stale and the previous 60 mm limit shown" width="80%" />
+</p>
+<p align="center"><sub>The issue panel on HW-4 after the edit. Length passes against 65 mm and is marked Stale, because the design was generated for 60 mm.</sub></p>
 
 Rewording a measurable requirement without changing its meaning keeps the result current. Human sign-offs belong to a specific design version; a new version needs a new verification.
 
@@ -72,21 +81,25 @@ Rewording a measurable requirement without changing its meaning keeps the result
 Create a Jira issue with a concrete design brief:
 
 ```text
-Design a USB-C weather station with an OLED.
-Maximum enclosure width: 65 mm
-- USB connector must be accessible
-- Firmware must compile
-- Must be tested on physical hardware
+Battery-powered temperature and humidity monitor for my desk. It shows the readings on a small
+OLED screen and sends them to my phone over Bluetooth.
+
+The enclosure must be under 80 mm wide.
+The enclosure must be under 60 mm long.
+Height must be under 30 mm.
+USB-C must be accessible for charging.
+Firmware must compile.
+Must be tested on hardware on a real desk.
 ```
 
 1. Open the **WireEmbedd design** issue panel and optionally import a Confluence specification.
 2. Select **Generate design** and follow the board, enclosure, and firmware progress.
 3. Inspect the requirement-to-evidence table. Hardware testing stays **Awaiting verification** until a person signs it off.
-4. Change the maximum width to **55 mm**. Inspect the outdated state and the new width verdict.
+4. Change a limit in the description, for example the length to **65 mm**. Inspect the Stale mark, the previous value, and the new verdict.
 5. Select **Generate revised design**, then **Publish design report** to Confluence.
 6. Open **Hardware designs** in the Jira project, or ask Rovo: **“What still needs review?”**
 
-Generated dimensions and check results depend on the run. The 62 mm comparison above illustrates the review behavior.
+Generated dimensions and check results vary from run to run; the HW-4 figures above come from one recorded run.
 
 ## What you can build
 
@@ -277,9 +290,22 @@ Forge manifest and permission validation: run `forge lint` from `atlassian/` wit
 
 The root [`Containerfile`](Containerfile) packages the web interface, PCB worker, and Python API. It runs as an unprivileged user on port `8000`, with persistent storage at `/app/data`.
 
+Each GitHub release publishes the image to GitHub Container Registry, so you can pull it instead of building:
+
+```bash
+docker pull ghcr.io/saimouli3/wireembedd:latest
+docker tag ghcr.io/saimouli3/wireembedd:latest wireembedd
+```
+
+Or build it yourself:
+
 ```bash
 docker build -f Containerfile -t wireembedd .
+```
 
+Then run it:
+
+```bash
 docker run --rm \
   -p 127.0.0.1:8000:8000 \
   --env-file .env \
