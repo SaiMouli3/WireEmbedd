@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
-  Badge, Box, Button, EmptyState, Grid, Heading, Image, Inline, Link, LoadingButton, Lozenge, SectionMessage, Spinner, Stack, Text, xcss,
+  Badge, Box, Button, EmptyState, Heading, Image, Inline, Link, LoadingButton, Lozenge, SectionMessage, Spinner, Stack, Text, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
@@ -10,7 +10,7 @@ const COLUMN_LOOK = {
 };
 const JIRA_LOOK = { new: 'default', indeterminate: 'inprogress', done: 'success' };
 
-const columnStyle = xcss({ backgroundColor: 'color.background.neutral', borderRadius: 'border.radius.200', padding: 'space.100', minHeight: '240px' });
+const columnStyle = xcss({ backgroundColor: 'color.background.neutral', borderRadius: 'border.radius.200', padding: 'space.100', minHeight: '240px', width: '200px' });
 const cardStyle = xcss({
   backgroundColor: 'elevation.surface.raised', boxShadow: 'elevation.shadow.raised', borderRadius: 'border.radius.200', padding: 'space.150',
 });
@@ -91,7 +91,7 @@ function App() {
     <Stack space="space.200">
       <Inline spread="space-between" alignBlock="center">
         <Stack space="space.050">
-          <Heading size="medium">Hardware designs{board ? ` · ${board.project}` : ''}</Heading>
+          <Heading size="medium">{board ? `Prototypes in ${board.project}` : 'Prototypes'}</Heading>
           <Text>Every issue of this project, by where its WireEmbedd prototype (circuit board, enclosure and firmware) stands against its requirements.</Text>
         </Stack>
         <Button onClick={() => call('board')}>Refresh</Button>
@@ -106,7 +106,7 @@ function App() {
         <EmptyState header="No issues yet" description="Create an issue with the device's requirements (sizes, connectors, firmware) and it appears here." />
       ) : null}
       {board && board.total > 0 ? (
-        <Grid templateColumns="repeat(5, minmax(200px, 1fr))" gap="space.150">
+        <Inline space="space.150" alignBlock="start" shouldWrap>
           {board.columns.map((col) => (
             <Box key={col.key} xcss={columnStyle}>
               <Stack space="space.100">
@@ -121,7 +121,7 @@ function App() {
               </Stack>
             </Box>
           ))}
-        </Grid>
+        </Inline>
       ) : null}
     </Stack>
   );

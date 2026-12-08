@@ -168,7 +168,9 @@ async def evidence(project_id: str | None) -> dict[str, Any]:
         ev["design_version"] = int(row["version"])
     elif prog:
         ev["design_version"] = int(prog["version"])
-    size = (((prog or {}).get("checks") or {}).get("stats") or {}).get("size")
+    # the case itself (assembled), not the print plate its base and lid lie on side by side
+    checks = (prog or {}).get("checks") or {}
+    size = ((checks.get("enclosure") or {}).get("summary") or {}).get("case_mm") or (checks.get("stats") or {}).get("size")
     if isinstance(size, list) and len(size) == 3:
         ev["enclosure_mm"] = [round(float(v), 1) for v in size]
     board = await pcb_store.get(project_id)

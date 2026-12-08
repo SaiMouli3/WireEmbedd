@@ -885,7 +885,7 @@ async def firmware_check(doc: dict[str, Any], fw: dict[str, Any]) -> dict[str, A
     keep = ("code", "file", "line", "msg", "hint")
     errors = [{k: e[k] for k in keep if e.get(k) not in (None, "")} for e in res.get("errors") or [] if isinstance(e, dict)][:20]
     warnings = [{k: w[k] for k in keep if w.get(k) not in (None, "")} for w in res.get("warnings") or [] if isinstance(w, dict)][:20]
-    return {"ok": bool(res.get("ok", not errors)) and not errors, "tool": str(res.get("tool") or "")[:60], "errors": errors,
+    return {"ok": bool(res.get("ok", not errors)) and not errors, "tool": str(res.get("tool") or "")[:120], "errors": errors,
             "warnings": warnings, "wiring": wiring(doc), "asks": asks(doc)}
 
 

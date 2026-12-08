@@ -924,11 +924,17 @@ async def _reads_outside(path: str, cmd_tail: list[str], cwd: str, roots: list[s
 
 async def _version(path: str) -> str:
     if "version" not in _GXX:
-        try:
-            _, out = await _run([path, "-dumpfullversion"], str(STUBS), 5)
-            _GXX["version"] = out.strip().splitlines()[0][:20] if out.strip() else ""
-        except Exception:  # noqa: BLE001
-            _GXX["version"] = ""
+        _GXX["version"] = ""
+        # GCC answers -dumpfullversion; Apple clang rejects it ("clang++: error: no input files") but answers -dumpversion
+        for flag in ("-dumpfullversion", "-dumpversion"):
+            try:
+                rc, out = await _run([path, flag], str(STUBS), 5)
+            except Exception:  # noqa: BLE001
+                continue
+            line = out.strip().splitlines()[0] if out.strip() else ""
+            if rc == 0 and line and "error" not in line:
+                _GXX["version"] = line[:20]
+                break
     return _GXX["version"]
 
 

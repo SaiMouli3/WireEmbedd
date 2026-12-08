@@ -41,7 +41,9 @@ async def client(tmp_path, monkeypatch):
                "nets": [], "firmware": {"lang": "arduino", "files": {"main.ino": "void setup(){}"}, "check": {"ok": True, "tool": "zig c++", "errors": []}}}
         version = await device_store.save(project["id"], doc, author="agent", summary="designed")
         n = (await db.one("SELECT COUNT(*) AS n FROM programs WHERE project_id = ?", project["id"]))["n"] + 1
-        await db.insert("programs", {"project_id": project["id"], "version": n, "source": "//", "checks": {"stats": {"size": [width["mm"], 48.0, 22.0]}},
+        await db.insert("programs", {"project_id": project["id"], "version": n, "source": "//", "checks": {
+            # stats.size is the print plate (base and lid side by side); the case's own size is enclosure.summary.case_mm
+            "stats": {"size": [2 * width["mm"] + 10, 48.0, 20.0]}, "enclosure": {"summary": {"case_mm": [width["mm"], 48.0, 22.0]}}},
                                      "created_at": t})
         (tmp_path / "files" / project["id"]).mkdir(exist_ok=True)
         (tmp_path / "files" / project["id"] / "cover.png").write_bytes(b"\x89PNG fake")
@@ -134,7 +136,8 @@ async def test_off_without_a_secret(client, monkeypatch):
 
 async def test_generate_says_when_the_model_key_is_missing(client, monkeypatch):
     await client.post("/api/atlassian/sync", headers=AUTH, json={"cloud_id": SITE, "issue_key": "HW-3", "title": "t", "text": ISSUE})
-    monkeypatch.setattr(settings(), "meta_api_key", "")
+    for key in ("meta", "openai", "gemini", "anthropic", "openrouter", "huggingface"):   # a key in .env must not leak in
+        monkeypatch.setattr(settings(), f"{key}_api_key", "")
     res = await client.post("/api/atlassian/generate", headers=AUTH, json={"cloud_id": SITE, "issue_key": "HW-3"})
     assert res.status_code == 503 and "META_API_KEY" in res.json()["detail"]
     st = (await client.post("/api/atlassian/status", headers=AUTH, json={"cloud_id": SITE, "issue_key": "HW-3"})).json()
