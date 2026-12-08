@@ -12,6 +12,7 @@ prize through the agent and its actions.
 | Product | Module | What the person sees |
 | --- | --- | --- |
 | Jira | `jira:issuePanel` (UI Kit) | The *WireEmbedd design* panel: the design's state (current or outdated), a preview, generation progress, the requirement-to-evidence table, **Generate design** / **Generate revised design**, and **Mark verified** for checks only a person can do |
+| Jira | `jira:projectPage` (UI Kit) | *Hardware designs*: every issue of the project in a column by where its prototype stands (no design, generating, needs attention, needs checks, meets requirements), with the design version, counts and what changed |
 | Jira | `trigger` on `avi:jira:updated:issue` | When the description of a linked issue changes a requirement, a comment lists what changed and what the current design now fails |
 | Confluence | REST v2 from the panel | **Import specification** reads requirements from a Confluence page. **Publish design report** creates a page with verdicts, dimensions, firmware result, BOM, the preview and test evidence, under the specification page |
 | Rovo | `rovo:agent` and two `action` modules | *WireEmbedd Reviewer* answers questions like "What still needs review?" and "What blocks this prototype?" |
@@ -22,7 +23,7 @@ The server parses these from the issue description and the specification. The is
 
 | Written as | Checked against |
 | --- | --- |
-| `Maximum enclosure width: 65 mm`, `width ≤ 65 mm`, `height must not exceed 25 mm` (width, length/depth, height) | Size of the enclosure's bounding box (X × Y × Z); the board size if no enclosure has been built yet |
+| `Maximum enclosure width: 65 mm`, `width ≤ 65 mm`, `height must not exceed 25 mm`, `must be under 60 mm long`, `no more than 20 mm thick` (width, length/depth, height) | Size of the assembled enclosure's bounding box (X × Y × Z), not its print layout; the board size if no enclosure has been built yet |
 | `USB connector must be accessible` | A USB-C part or MCU module placed on a board edge, which the case opens onto |
 | `Firmware must compile` | The firmware check run on the design's source |
 | `Must be tested on physical hardware` | Always *Awaiting verification* until a person marks it verified for this design version |
@@ -43,6 +44,7 @@ so it revises the existing design rather than starting over.
 
 ```
 Jira issue panel (UI Kit) ─ invoke ─▶ resolver (src/index.js) ─┐
+Hardware designs page (UI Kit) ─ invoke ─▶ resolver ───────────┤
 Jira trigger (issue updated) ──────▶ onIssueUpdated ───────────┤  @forge/api fetch, Bearer secret
 Rovo agent ── actions ────────────▶ rovoReview / rovoStatus ──┤
                                                                ▼
@@ -55,6 +57,7 @@ Resolver ─ asUser ─▶ Jira REST v3 (issue, comments) and Confluence REST v2
 
 - **Authentication.** Forge functions call the server with `Authorization: Bearer <FW_ATLASSIAN_SECRET>`. Each Atlassian site (cloud id) gets its own service user and its own links, so one site never sees another's designs.
 - **Preview images.** These are the only browser-loaded URLs. They are HMAC-signed with the same secret and expire (6 hours in Jira, 90 days in published reports).
+- **Opening a design.** A design generated from Jira is view-only for anyone with its link, so *Open in WireEmbedd* and the Confluence report work for the whole team. It is never listed in the public gallery, and only the site's service user can change it.
 - **Product APIs.** The panel calls Jira and Confluence as the viewing user, so it only reads pages that user can see. The trigger and Rovo actions run as the app.
 
 ## New work versus reused code
@@ -75,7 +78,8 @@ The WireEmbedd server must be reachable over HTTPS from Atlassian, for example t
 `deploy/` setup, or a tunnel for development. Add these to its `.env`:
 
 ```bash
-META_API_KEY=...                      # design generation; without it the panel says generation isn't configured
+OPENROUTER_API_KEY=...                # design generation: or META_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY,
+                                      # GEMINI_API_KEY, HF_TOKEN; without one the panel says generation isn't configured
 FW_PUBLIC_URL=https://wireembedd.example.com
 FW_ATLASSIAN_SECRET=$(openssl rand -hex 32)
 # FW_ATLASSIAN_TIER=pro               # the daily budget plan of each site's service user
@@ -134,7 +138,9 @@ cd ../server && .venv/bin/python -m pytest tests/test_atlassian.py   # bridge en
    **Stale**, *Was: 65 mm* and *Failed: 62 mm > 55 mm*. Within a few minutes the trigger also comments on the issue.
 5. Click **Generate revised design**. The model receives what changed and revises the design, and the table goes back to current.
 6. Click **Publish design report**. A Confluence page appears under the specification, and the issue gets a comment linking to it.
-7. In Rovo chat, choose *WireEmbedd Reviewer* and ask **"What still needs review?"**
+7. Open the project's **Hardware designs** page (Jira project navigation, under *More* if it is hidden). Each issue sits
+   in a column by where its prototype stands; an issue with a stale or failed requirement is under *Needs attention*.
+8. In Rovo chat, choose *WireEmbedd Reviewer* and ask **"What still needs review?"**
 
 ## Limits
 

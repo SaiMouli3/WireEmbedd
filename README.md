@@ -25,7 +25,7 @@ WireEmbedd is a workspace for developing printable parts and small electronic de
 | **Firmware** | Code drafts, compilation checks, and circuit simulation |
 | **UWB distance tags** | Tag and anchor boards with a fab-soldered Qorvo DWM3000, antenna keep-out on the board and in the case, two-way ranging firmware, and a phone page that shows the distance over Bluetooth |
 | **Design review** | Saved sessions, replay views, and visual inspection |
-| **Jira, Confluence and Rovo** | A Forge app: generate a design from a Jira issue, track its requirements, flag designs a requirement change made outdated, publish reports to Confluence, ask Rovo what needs review ([atlassian/README.md](atlassian/README.md)) |
+| **Jira, Confluence and Rovo** | A Forge app: generate a design from a Jira issue, track its requirements, flag designs a requirement change made outdated, publish reports to Confluence, see every prototype on a *Hardware designs* project page, ask Rovo what needs review ([atlassian/README.md](atlassian/README.md)) |
 
 Describe → generate → inspect → refine → export. The browser editors let you adjust a design as it develops.
 
@@ -46,7 +46,7 @@ Available features depend on configured model services and installed tools. Simu
 
 ## Local setup
 
-Use Python 3.12 or later and Node.js 24 or later. The commands below target macOS and Linux. AI features currently use the Meta model configuration in `.env.example`; an arbitrary model key is not a direct replacement.
+Use Python 3.12 or later and Node.js 24 or later. The commands below target macOS and Linux. AI features need one model provider key; the supported providers and their default models are listed in `.env.example`.
 
 From the project root, create your settings file:
 
