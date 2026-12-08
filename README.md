@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/wireembedd-color-banner.png" alt="WireEmbedd — Ideas into hardware: colorful electronics, a printable phone stand, and an exploded enclosure illustration" width="100%" />
+  <img src="docs/assets/wireembedd-atlassian-banner.png" alt="WireEmbedd — From requirements to real-world design. Exploded hardware prototype with Jira, Confluence, and Rovo integrations, built with Atlassian Forge." width="100%" />
 </p>
 
 <h1 align="center">WireEmbedd</h1>
