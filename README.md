@@ -88,32 +88,6 @@ Maximum enclosure width: 65 mm
 
 Generated dimensions and check results depend on the run. The 62 mm comparison above illustrates the review behavior.
 
-## Inside the studio
-
-<p align="center">
-  <img src="docs/img/schematic.jpg" alt="WireEmbedd studio showing a weather-station schematic, AI engineering conversation, component properties, and design checks" width="100%" />
-</p>
-
-<p align="center"><sub>The browser workspace: an editable schematic, design conversation, and inspection panels.</sub></p>
-
-<table>
-  <tr>
-    <th width="33%">Circuit board</th>
-    <th width="33%">Enclosure</th>
-    <th width="33%">Firmware</th>
-  </tr>
-  <tr>
-    <td><img src="docs/img/board.jpg" alt="PCB editor with component placement and top and bottom copper traces" width="100%" /></td>
-    <td><img src="docs/img/case.jpg" alt="Transparent 3D enclosure preview showing the board and display inside the case" width="100%" /></td>
-    <td><img src="docs/img/firmware.jpg" alt="Weather-station firmware editor with a successful compilation check" width="100%" /></td>
-  </tr>
-  <tr>
-    <td valign="top">Inspect placement, connections, and routing.</td>
-    <td valign="top">Review the board fit and connector openings.</td>
-    <td valign="top">Read, copy, and download the generated source.</td>
-  </tr>
-</table>
-
 ## What you can build
 
 | Workflow | Work with | Take away |
