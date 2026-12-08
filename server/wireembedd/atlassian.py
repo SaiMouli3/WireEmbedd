@@ -324,7 +324,8 @@ async def generate(body: GenerateBody) -> dict[str, Any]:
         pid = new_id("p_")
         t = now()
         await db.insert("projects", {"id": pid, "user_id": user["id"], "title": (link["title"] or link["issue_key"])[:120], "pack": "device",
-                                     "created_at": t, "updated_at": t})
+                                     # the panel and the Confluence report link to it: the team can view it, not edit it; never in the gallery
+                                     "public": 1, "listed": 0, "created_at": t, "updated_at": t})
         await db.execute("UPDATE atl_links SET project_id = ? WHERE cloud_id = ? AND issue_key = ?", pid, link["cloud_id"], link["issue_key"])
         link["project_id"] = pid
     project = await db.one("SELECT * FROM projects WHERE id = ?", link["project_id"])

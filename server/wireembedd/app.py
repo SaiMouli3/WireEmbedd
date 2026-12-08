@@ -1318,7 +1318,8 @@ if settings().web_dev_port:
     async def spa_dev(path: str, request: Request):
         if path.startswith(("api/", "files/")):
             raise HTTPException(404)  # vite proxies these here, sending them back would loop
-        return RedirectResponse(str(request.url.replace(port=settings().web_dev_port)), status_code=307)
+        # vite only listens on this machine, so a link that came in through a tunnel host still opens it locally
+        return RedirectResponse(str(request.url.replace(scheme="http", netloc=f"localhost:{settings().web_dev_port}")), status_code=307)
 
 elif WEB_BUILD.exists():
     app.mount("/_app", StaticFiles(directory=WEB_BUILD / "_app"), name="web-assets")
