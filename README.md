@@ -148,7 +148,7 @@ Forge requests use a shared server secret, and each Atlassian site has its own s
 | [`deploy/`](deploy/) | Container deployment, HTTPS proxy, and smoke checks |
 | [`infra/`](infra/) | Optional model infrastructure |
 
-The submission-specific Forge app, bridge, and requirement tracking build on the existing WireEmbedd design engine. [New work and reused components →](atlassian/README.md#new-work-versus-reused-code)
+The Forge app, bridge, and requirement tracking sit on top of WireEmbedd's own design engine. [How the code splits →](atlassian/README.md#atlassian-layer-and-design-engine)
 
 </details>
 

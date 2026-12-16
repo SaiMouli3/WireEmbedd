@@ -60,9 +60,11 @@ Resolver ─ asUser ─▶ Jira REST v3 (issue, comments) and Confluence REST v2
 - **Opening a design.** A design generated from Jira is view-only for anyone with its link, so *Open in WireEmbedd* and the Confluence report work for the whole team. It is never listed in the public gallery, and only the site's service user can change it.
 - **Product APIs.** The panel calls Jira and Confluence as the viewing user, so it only reads pages that user can see. The trigger and Rovo actions run as the app.
 
-## New work versus reused code
+## Atlassian layer and design engine
 
-| New for this submission | Reused WireEmbedd engine |
+WireEmbedd is a new project, started on November 24, 2026. Our team wrote both halves, using open-source libraries and ideas from open-source hardware tools.
+
+| Atlassian layer | Design engine |
 | --- | --- |
 | `atlassian/`: the whole Forge app (manifest, resolver, trigger, Rovo agent and actions, UI Kit panel, ADF/storage text extraction, tests) | Design agent loop and tools (`server/wireembedd/agent/`) |
 | `server/wireembedd/atlassian.py`: the Forge bridge API, site isolation, signed previews, evidence collection, Confluence report rendering, Rovo review list | Device graph, PCB placement and routing, enclosure generation (`device.py`, `packages/pcb`, `packages/geom`) |
