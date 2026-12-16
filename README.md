@@ -331,3 +331,7 @@ The [Compose configuration](deploy/compose.yaml) adds Caddy for HTTPS and suppli
   <strong>From the first requirement to the next revision.</strong><br />
   Circuit board · Printable enclosure · Firmware · Design evidence
 </p>
+
+## License
+
+MIT. See [LICENSE](LICENSE).
