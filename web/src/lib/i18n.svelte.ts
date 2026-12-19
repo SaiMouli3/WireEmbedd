@@ -6,6 +6,10 @@ type Dict = Record<string, string>;
 const en: Dict = {
   // brand & home
   home_eyebrow: 'YOUR HARDWARE WORKSPACE',
+  atl_badge: 'Codegeist 2026 · Works in Jira, Confluence and Rovo',
+  atl_flow: 'Or start from a Jira issue',
+  atl_s1: 'Jira issue', atl_s2: 'Generate design', atl_s3: 'Evidence per requirement', atl_s4: 'Confluence report', atl_s5: 'Ask Rovo',
+  atl_how: 'How it works',
   home_headline: 'Make room for your next idea.',
   home_description: 'Design a device. Shape a part. Bring every detail together.',
   tagline: 'The spare part nobody stocks, designed from a photo or a sentence',
@@ -718,6 +722,10 @@ const en: Dict = {
 
 const ru: Dict = {
   home_eyebrow: 'МАСТЕРСКАЯ ВАШИХ ИДЕЙ',
+  atl_badge: 'Codegeist 2026 · Работает в Jira, Confluence и Rovo',
+  atl_flow: 'Или начните с задачи в Jira',
+  atl_s1: 'Задача в Jira', atl_s2: 'Создать дизайн', atl_s3: 'Проверка требований', atl_s4: 'Отчёт в Confluence', atl_s5: 'Спросить Rovo',
+  atl_how: 'Как это работает',
   home_headline: 'Место для вашей следующей идеи.',
   home_description: 'Создайте устройство или деталь. Продумайте каждую мелочь.',
   tagline: 'Запчасть, которой нет на складе: модель по фото или по описанию',

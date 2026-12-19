@@ -13,6 +13,7 @@
   import type { ExampleOut, ProjectOut } from '$lib/types';
   import { dt } from '$lib/device/i18n';
 
+  const ATL_DOCS = 'https://github.com/SaiMouli3/WireEmbedd#atlassian-integration';
   const ROW = 12; // two rows of small tiles on a wide screen
   // examples that are a replacement part, marked on their card: the server says so (kind 'part', from showcase.py's
   // fit check); this set covers a server that does not yet
@@ -162,6 +163,7 @@
   <main class="home">
     <section class="hero" aria-labelledby="home-title">
       <div class="intro">
+        <a class="atl-badge" href={ATL_DOCS} target="_blank" rel="noopener"><span class="atl-dot" aria-hidden="true"></span>{t('atl_badge')}</a>
         <span class="eyebrow">{t('home_eyebrow')}</span>
         <h1 id="home-title">{t('home_headline')}</h1>
         <p>{t('home_description')}</p>
@@ -257,6 +259,14 @@
           <span><strong>{t('parts_cta')}</strong><small>{t('parts_cta_hint')}</small></span>
         </a>
       </nav>
+
+      <div class="atl-flow">
+        <span class="atl-flow-title">{t('atl_flow')}</span>
+        <ol>
+          {#each ['atl_s1', 'atl_s2', 'atl_s3', 'atl_s4', 'atl_s5'] as k (k)}<li><span>{t(k)}</span></li>{/each}
+        </ol>
+        <a href={ATL_DOCS} target="_blank" rel="noopener">{t('atl_how')} →</a>
+      </div>
 
       <a class="more" href="#examples" onclick={toExamples}>
         {t('examples')}
@@ -361,6 +371,24 @@
     padding: 72px 0 92px;
   }
   .intro { text-align: center; margin-bottom: 26px; }
+  .atl-badge {
+    display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 5px 12px;
+    border-radius: 999px; font-size: 12px; font-weight: 500; text-decoration: none;
+    color: #0052cc; background: color-mix(in srgb, #0052cc 9%, transparent); border: 1px solid color-mix(in srgb, #0052cc 22%, transparent);
+  }
+  .atl-badge:hover { background: color-mix(in srgb, #0052cc 15%, transparent); }
+  .atl-dot { width: 8px; height: 8px; border-radius: 2px; background: linear-gradient(135deg, #2684ff, #0052cc); }
+  :global([data-theme='dark']) .atl-badge, :global([data-theme='dark']) .atl-flow a { color: #579dff; }
+  .atl-flow {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
+    margin-top: var(--space-2); font-size: 12.5px; color: var(--on-surface-var);
+  }
+  .atl-flow-title { font-weight: 500; color: var(--on-surface); }
+  .atl-flow ol { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .atl-flow li span { display: inline-block; padding: 3px 9px; border-radius: 6px; background: color-mix(in srgb, #0052cc 7%, transparent); }
+  .atl-flow li + li::before { content: '→'; margin-right: 6px; color: #0052cc; opacity: 0.6; }
+  .atl-flow a { color: #0052cc; font-weight: 500; text-decoration: none; }
+  .atl-flow a:hover { text-decoration: underline; }
   .eyebrow { display: block; margin-bottom: 18px; font-size: 11px; letter-spacing: 0.15em; font-weight: 500; color: var(--primary); }
   h1 { font-size: clamp(32px, 4.5vw, 54px); letter-spacing: -0.055em; line-height: 1.1; font-weight: 500; text-wrap: balance; }
   .intro p { font-size: 16px; line-height: 1.6; margin: 18px 0 0; color: var(--on-surface-var); text-wrap: balance; }
